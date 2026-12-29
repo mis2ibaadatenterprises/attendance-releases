@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ibaadat Attendance — Admin</title>
+<meta name="viewport-ok" content="1">
 <meta name="claude:search" content="Admin dashboard for a company staff attendance system. Shows the staff list with an add-staff form and a shareable invite link, live attendance with who is in, out, late or has not punched in, a daily attendance sheet, a monthly attendance dashboard with punch in and punch out times, an edit-attendance panel with a calendar, and leave request approvals plus report export. Clean white and green office software, works on desktop and phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -705,7 +706,7 @@ function drawDay(){
  $("drPunches").innerHTML=r.punches.length?r.punches.map(function(p,i){
   return '<div class="prow"><div class="ph">'+ic(p.k==="In"?"pin":"flag")+'</div><div style="flex:1;min-width:0">'+
    '<div class="t">'+p.t+' <span style="color:var(--muted);font-weight:400">· '+p.k+'</span></div>'+
-   '<div class="a">'+esc(p.loc||"—")+'</div></div>'+
+   '<div class="a">'+esc(p.loc||"—")+(p.lat?' · '+(+p.lat).toFixed(5)+', '+(+p.lon).toFixed(5):'')+'</div></div>'+
    '<button class="rm" data-rm="'+i+'">'+ic("x")+'</button></div>'}).join(""):'<div style="color:var(--faint);font-size:12.5px;padding:10px 0">No punches recorded</div>';
  $("drNote").value=r.note||"";
  $("drStatus").querySelectorAll("[data-st]").forEach(function(b){b.addEventListener("click",function(){

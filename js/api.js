@@ -16,7 +16,13 @@ var CONFIG = {
   /* Install / update page served by the releases repo */
   RELEASES: "https://mis2ibaadatenterprises.github.io/attendance-releases/",
   SHIFT: { in: "09:45", out: "19:00" },
-  VERSION: "1.0.0"
+  /* Address lookup for punches.
+     "google"   — exact, same wording as commercial HR apps. Needs GOOGLE_MAPS_KEY
+                  (Geocoding API enabled, key restricted to the Pages domain + app).
+     "nominatim"— free OpenStreetMap lookup, no key. Default. */
+  GEOCODE: "nominatim",
+  GOOGLE_MAPS_KEY: "",
+  VERSION: "1.0.1"
 };
 
 /* ---------------- session ---------------- */
@@ -230,6 +236,66 @@ function statsFor(id, y, m) {
   }
   return c;
 }
+
+/* ---------------- location: coordinates + full written address ---------------- */
+var Geo = {
+  /* high-accuracy fix */
+  fix: function () {
+    return new Promise(function (res) {
+      if (!navigator.geolocation) return res(null);
+      var done = false, ok = function (v) { if (!done) { done = true; res(v); } };
+      navigator.geolocation.getCurrentPosition(
+        function (p) { ok({ lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }); },
+        function () { ok(null); },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+      setTimeout(function () { ok(null); }, 13000);
+    });
+  },
+
+  /* coordinates -> "A/2, Nilgiri, Wadala Truck Terminal, Sion, Mumbai, Maharashtra 400037, India" */
+  reverse: function (lat, lon) {
+    if (CONFIG.GEOCODE === "google" && CONFIG.GOOGLE_MAPS_KEY) {
+      return fetch("https://maps.googleapis.com/maps/api/geocode/json?latlng=" + lat + "," + lon +
+                   "&key=" + CONFIG.GOOGLE_MAPS_KEY)
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return (j.results && j.results[0] && j.results[0].formatted_address) || ""; })
+        .catch(function () { return ""; });
+    }
+    return fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=" + lat + "&lon=" + lon,
+                 { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return Geo.compose(j) || (j && j.display_name) || ""; })
+      .catch(function () { return ""; });
+  },
+
+  /* build the address the way an Indian postal address reads */
+  compose: function (j) {
+    var a = (j && j.address) || {}, out = [];
+    function add(v) { if (v && out.indexOf(v) < 0) out.push(v); }
+    add([a.house_number, a.building || a.house_name].filter(Boolean).join(" ").trim());
+    add(a.road || a.pedestrian || a.footway);
+    add(a.neighbourhood || a.residential);
+    add(a.suburb || a.quarter);
+    add(a.city_district || a.borough);
+    add(a.city || a.town || a.village || a.municipality);
+    add(a.state);
+    add(a.postcode);
+    add(a.country);
+    return out.filter(Boolean).join(", ");
+  },
+
+  /* one call for the app: returns { text, lat, lon, acc } — text is always usable */
+  stamp: function (onStep) {
+    if (onStep) onStep("Getting location…");
+    return Geo.fix().then(function (f) {
+      if (!f) return { text: "Location not available", lat: null, lon: null, acc: 0 };
+      if (onStep) onStep("Finding address…");
+      return Geo.reverse(f.lat, f.lon).then(function (addr) {
+        return { text: addr || (f.lat.toFixed(5) + ", " + f.lon.toFixed(5)), lat: f.lat, lon: f.lon, acc: f.acc };
+      });
+    });
+  }
+};
 
 /* ---------------- PWA: service worker + update check ---------------- */
 var PWA = {

@@ -2,7 +2,7 @@
    App shell is cached so the app opens offline; version.json and the
    Apps Script backend always go to the network first.
    Bump CACHE on every release (the build workflow does this for you). */
-var CACHE = "ibaadat-att-v1.0.0";
+var CACHE = "ibaadat-att-v1.0.1";
 var SHELL = [
   "./", "index.html", "staff.html", "admin.html",
   "css/app.css", "js/api.js", "manifest.webmanifest",
