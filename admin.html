@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ibaadat Attendance — Admin</title>
+<meta name="claude:search" content="Admin dashboard for a company staff attendance system. Shows the staff list with an add-staff form and a shareable invite link, live attendance with who is in, out, late or has not punched in, a daily attendance sheet, a monthly attendance dashboard with punch in and punch out times, an edit-attendance panel with a calendar, and leave request approvals plus report export. Clean white and green office software, works on desktop and phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0d6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+ --ink:#10161a;--ink2:#39434a;--muted:#67737c;--faint:#97a2aa;
+ --line:#e4e8eb;--line2:#eef1f3;--bg:#f6f7f8;--card:#fff;--soft:#f3f5f6;
+ --ac:#0d6b4f;--ac2:#0a5540;--ac-l:#e9f3ef;
+ --ok:#15795a;--ok-l:#e8f4ef;--bad:#b0433e;--bad-l:#fbeceb;
+ --warn:#8f6512;--warn-l:#fbf2e3;--info:#2a5c96;--info-l:#eaf1f9;--vio:#5b4a9c;--vio-l:#eeebf7;
+ --sh:0 1px 2px rgba(16,22,26,.05);--r:12px;--side:236px;
+}
+@media (prefers-color-scheme:dark){:root{
+ --ink:#eceff1;--ink2:#c3cbd1;--muted:#8d98a0;--faint:#6b767e;
+ --line:#242d33;--line2:#1d262b;--bg:#0c1114;--card:#131a1e;--soft:#192227;
+ --ac:#2f9d78;--ac2:#3fb089;--ac-l:#12332a;
+ --ok-l:#12302a;--bad-l:#301a19;--warn-l:#2d2514;--info-l:#15243a;--vio-l:#211d36;
+ --sh:0 1px 2px rgba(0,0,0,.4);}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.012em}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-team" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5M9 13h6M9 17h4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></symbol>
+</defs></svg>
+
+<style>
+#shell{display:flex;min-height:100dvh}
+/* ---- sidebar ---- */
+#side{width:var(--side);flex:0 0 auto;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100dvh}
+#side .brand{display:flex;align-items:center;gap:10px;padding:16px 16px 14px;border-bottom:1px solid var(--line)}
+#side .brand .mk{width:32px;height:32px;border-radius:8px;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+#side .brand b{font-size:13.5px;display:block;line-height:1.2}
+#side .brand span{font-size:11px;color:var(--faint)}
+#side nav{padding:10px 10px;overflow-y:auto;flex:1}
+#side .grp{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);padding:14px 8px 6px}
+#side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink2);font-size:13.5px;font-weight:500;cursor:pointer;width:100%;text-align:left}
+#side a:hover{background:var(--soft)}
+#side a.sel{background:var(--ac-l);color:var(--ac);font-weight:600}
+#side a .ct{margin-left:auto;font-size:11px;font-weight:600;background:var(--bad);color:#fff;border-radius:20px;padding:1px 7px}
+#side .foot{padding:12px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--faint)}
+/* ---- main ---- */
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:11px 18px;position:sticky;top:0;z-index:20}
+.topbar .mb{display:none;width:34px;height:34px;border-radius:8px;place-items:center}
+.topbar h1{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .code{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:12px}
+.topbar .pend{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--ink2);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+.topbar .pend b{background:var(--bad);color:#fff;border-radius:20px;font-size:10.5px;padding:1px 6px}
+.topbar .me{width:32px;height:32px;border-radius:50%;background:var(--ac-l);color:var(--ac);display:grid;place-items:center;font-size:11.5px;font-weight:700}
+.view{display:none;padding:18px;flex:1}
+.view.on{display:block}
+.vhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.vhd h2{font-size:17px}
+.vhd p{margin:2px 0 0;color:var(--muted);font-size:12.5px;width:100%}
+.vhd .sp{flex:1}
+/* ---- controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:8px;background:var(--ac);color:#fff;font-weight:600;font-size:13px}
+.btn:active{opacity:.85}
+.btn.line{background:var(--card);border:1px solid var(--line);color:var(--ink2);font-weight:500}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn.red{background:var(--bad)}
+.btn.block{width:100%}
+.inp,.sel{padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);outline:none;font-size:13px}
+.inp:focus,.sel:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-l)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 11px}
+.search input{border:0;outline:none;background:none;padding:9px 0;width:190px;font-size:13px}
+.search svg{color:var(--faint)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.lbl{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.empty{text-align:center;color:var(--faint);padding:46px 14px;font-size:13.5px}
+/* ---- stat tiles ---- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .n{font-size:24px;font-weight:600;margin-top:4px;letter-spacing:-.02em}
+.tile .s{font-size:11.5px;color:var(--faint);margin-top:2px}
+/* ---- table ---- */
+.tblwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;letter-spacing:.03em;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--soft);position:sticky;top:0}
+td{padding:11px 14px;border-bottom:1px solid var(--line2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--soft)}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.av{width:30px;height:30px;border-radius:50%;background:var(--ac-l);color:var(--ac);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.who .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.who .sub{font-size:11px;color:var(--faint)}
+.bdg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--soft);color:var(--muted)}
+.bdg.in{background:var(--ok-l);color:var(--ok)}.bdg.out{background:var(--info-l);color:var(--info)}
+.bdg.no{background:var(--bad-l);color:var(--bad)}.bdg.late{background:var(--warn-l);color:var(--warn)}
+.bdg.lv{background:var(--vio-l);color:var(--vio)}
+.chipbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cbtn{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 14px;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.cbtn.sel{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+/* ---- mobile ---- */
+.bnav{display:none}
+@media(max-width:900px){
+ #side{position:fixed;left:0;top:0;z-index:60;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.25)}
+ #side.open{transform:none}
+ .topbar .mb{display:grid}
+ .topbar .code{display:none}
+ .topbar .pend span{display:none}
+ .view{padding:14px 14px 78px}
+ .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom));z-index:30}
+ .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--faint);font-size:10.5px;font-weight:500}
+ .bnav button.sel{color:var(--ac);font-weight:600}
+ .search input{width:100%}
+ .search{flex:1}
+ .vhd .btn{flex:1}
+}
+#scrim2{display:none;position:fixed;inset:0;background:rgba(10,16,20,.45);z-index:50}
+#scrim2.on{display:block}
+</style>
+
+<div id="shell">
+ <aside id="side">
+  <div class="brand"><div class="mk">IE</div><div><b>Ibaadat Enterprises</b><span>Attendance Admin</span></div></div>
+  <nav>
+   <div class="grp">People</div>
+   <a data-v="team" class="sel"><svg class="i"><use href="#i-team"/></svg>My Team</a>
+   <a data-v="leaves"><svg class="i"><use href="#i-leaf"/></svg>Leave Requests<span class="ct" id="sideCt">0</span></a>
+   <div class="grp">Attendance</div>
+   <a data-v="live"><svg class="i"><use href="#i-live"/></svg>Live Attendance</a>
+   <a data-v="daily"><svg class="i"><use href="#i-cal"/></svg>Daily Attendance</a>
+   <a data-v="dash"><svg class="i"><use href="#i-grid"/></svg>Attendance Dashboard</a>
+   <div class="grp">Output</div>
+   <a data-v="reports"><svg class="i"><use href="#i-rep"/></svg>Reports</a>
+  </nav>
+  <div class="foot">Admin build v1.0<br>Works on PC, Android and iPhone</div>
+ </aside>
+
+ <div id="main">
+  <div class="topbar">
+   <button class="mb" id="btnMenu"><svg class="i"><use href="#i-menu"/></svg></button>
+   <h1 id="vTitle">My Team</h1>
+   <div class="code">Company code: <b id="ccode">—</b></div>
+   <button class="pend" id="btnPend"><svg class="i"><use href="#i-bell"/></svg><span>Pending requests</span><b id="pendCt">0</b></button>
+   <div class="me">AD</div>
+  </div>
+
+  <!-- ============ MY TEAM ============ -->
+  <section class="view on" id="v-team">
+   <div class="vhd">
+    <h2>Staff</h2><p>Everyone on the attendance app.</p>
+    <div class="sp"></div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="teamQ" placeholder="Search staff"></div>
+    <select class="sel" id="teamDept"></select>
+    <button class="btn line" id="btnInvite"><svg class="i"><use href="#i-share"/></svg>Invite staff</button>
+    <button class="btn" id="btnAdd"><svg class="i"><use href="#i-plus"/></svg>Add staff</button>
+   </div>
+   <div class="tblwrap"><table id="teamTbl"></table></div>
+  </section>
+
+  <!-- ============ LIVE ============ -->
+  <section class="view" id="v-live">
+   <div class="vhd">
+    <h2>Live attendance</h2><p id="liveSub">—</p>
+    <div class="sp"></div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="liveQ" placeholder="Search staff"></div>
+    <button class="btn line" id="btnLiveRefresh">Refresh</button>
+   </div>
+   <div class="chipbar" id="liveChips"></div>
+   <div class="tblwrap"><table id="liveTbl"></table></div>
+  </section>
+
+  <!-- ============ DAILY ============ -->
+  <section class="view" id="v-daily">
+   <div class="vhd">
+    <h2>Daily attendance</h2><p>Mark or correct a single day for the whole team.</p>
+    <div class="sp"></div>
+    <input type="date" class="inp" id="dailyDate">
+    <button class="btn line" id="btnAllPresent"><svg class="i"><use href="#i-check"/></svg>Mark all absent as present</button>
+   </div>
+   <div class="tblwrap"><table id="dailyTbl"></table></div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view" id="v-dash">
+   <div class="vhd">
+    <h2>Attendance dashboard</h2><p>Month totals with punch in / punch out times for checking.</p>
+    <div class="sp"></div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="dashQ" placeholder="Search by name or phone"></div>
+    <select class="sel" id="dashMonth"></select>
+    <select class="sel" id="dashDay"></select>
+    <button class="btn line" id="btnExpMonth"><svg class="i"><use href="#i-dl"/></svg>Download report</button>
+   </div>
+   <div class="tiles" id="dashTiles"></div>
+   <div class="tblwrap"><table id="dashTbl"></table></div>
+  </section>
+
+  <!-- ============ LEAVES ============ -->
+  <section class="view" id="v-leaves">
+   <div class="vhd">
+    <h2>Leave requests</h2><p>Approve or reject what staff send from the app.</p>
+    <div class="sp"></div>
+    <select class="sel" id="lvType"></select>
+    <select class="sel" id="lvMonth"></select>
+   </div>
+   <div class="chipbar"><button class="cbtn sel" data-lt="Pending">Pending</button><button class="cbtn" data-lt="History">History</button></div>
+   <div id="lvList"></div>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section class="view" id="v-reports">
+   <div class="vhd"><h2>Reports</h2><p>Person-wise and month-wise attendance export.</p></div>
+   <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <div class="tile">
+     <div class="lbl">Person wise</div>
+     <p style="color:var(--muted);font-size:12.5px;margin:8px 0 12px">Day-by-day sheet for one staff member — status, punch in, punch out, hours, late and location.</p>
+     <select class="sel block" id="repStaff" style="width:100%;margin-bottom:9px"></select>
+     <select class="sel block" id="repMonth1" style="width:100%;margin-bottom:12px"></select>
+     <button class="btn block" id="btnRepPerson"><svg class="i"><use href="#i-dl"/></svg>Generate</button>
+    </div>
+    <div class="tile">
+     <div class="lbl">Month wise</div>
+     <p style="color:var(--muted);font-size:12.5px;margin:8px 0 12px">All staff for one month — present, absent, half day, late, leave and total hours.</p>
+     <select class="sel block" id="repMonth2" style="width:100%;margin-bottom:12px"></select>
+     <button class="btn block" id="btnRepMonth"><svg class="i"><use href="#i-dl"/></svg>Generate</button>
+    </div>
+    <div class="tile">
+     <div class="lbl">Muster / register</div>
+     <p style="color:var(--muted);font-size:12.5px;margin:8px 0 12px">Grid of every staff member against every date of the month — P, A, H, L.</p>
+     <select class="sel block" id="repMonth3" style="width:100%;margin-bottom:12px"></select>
+     <button class="btn block" id="btnRepMuster"><svg class="i"><use href="#i-dl"/></svg>Generate</button>
+    </div>
+   </div>
+   <div class="card" id="repOut" style="margin-top:16px;display:none">
+    <div style="display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)">
+     <b id="repTitle" style="font-size:13.5px"></b><span class="lbl" id="repMeta"></span>
+     <div style="flex:1"></div>
+     <button class="btn sm line" id="btnRepCopy"><svg class="i"><use href="#i-copy"/></svg>Copy CSV</button>
+    </div>
+    <div style="overflow:auto;max-height:420px"><table id="repTbl"></table></div>
+   </div>
+  </section>
+ </div>
+</div>
+
+<nav class="bnav">
+ <button data-v="team" class="sel"><svg class="i"><use href="#i-team"/></svg>Team</button>
+ <button data-v="live"><svg class="i"><use href="#i-live"/></svg>Live</button>
+ <button data-v="dash"><svg class="i"><use href="#i-grid"/></svg>Dashboard</button>
+ <button data-v="leaves"><svg class="i"><use href="#i-leaf"/></svg>Leaves</button>
+ <button data-v="reports"><svg class="i"><use href="#i-rep"/></svg>Reports</button>
+</nav>
+<div id="scrim2"></div>
+
+<!-- ============ DRAWER (edit attendance / staff) ============ -->
+<style>
+.drawer{position:fixed;inset:0;z-index:70;display:none}
+.drawer.on{display:block}
+.drawer .bg{position:absolute;inset:0;background:rgba(10,16,20,.45)}
+.drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(880px,100%);background:var(--bg);display:flex;flex-direction:column;animation:sl .2s ease}
+@keyframes sl{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
+.drawer .hd{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:13px 16px}
+.drawer .hd b{font-size:15px}
+.drawer .bd{flex:1;overflow-y:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:780px){.drawer .bd{grid-template-columns:1fr}}
+.sumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.sumgrid div{background:var(--card);padding:11px 12px}
+.sumgrid .n{font-size:18px;font-weight:600}
+.sumgrid .l{font-size:11px;color:var(--muted)}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 12px}
+.dow,.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow div{text-align:center;font-size:10.5px;font-weight:600;color:var(--faint);padding:2px 0 7px}
+.cells button{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;font-weight:500;background:var(--soft);color:var(--faint);position:relative}
+.cells button.P{background:var(--ok-l);color:var(--ok);font-weight:600}
+.cells button.A{background:var(--bad-l);color:var(--bad);font-weight:600}
+.cells button.H{background:var(--warn-l);color:var(--warn);font-weight:600}
+.cells button.L{background:var(--vio-l);color:var(--vio);font-weight:600}
+.cells button.F{opacity:.4}
+.cells button.sel{box-shadow:inset 0 0 0 2px var(--ac)}
+.cells button .mk{font-size:7px;font-weight:700;letter-spacing:.04em;color:var(--warn);margin-top:1px}
+.daypane{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px}
+.daypane h4{font-size:15px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.chip{border:1px solid var(--line);border-radius:7px;padding:7px 13px;font-size:11.5px;font-weight:500;color:var(--faint);background:var(--card)}
+.chip.sel.P{background:var(--ok-l);color:var(--ok);border-color:transparent;font-weight:600}
+.chip.sel.A{background:var(--bad-l);color:var(--bad);border-color:transparent;font-weight:600}
+.chip.sel.H{background:var(--warn-l);color:var(--warn);border-color:transparent;font-weight:600}
+.chip.sel.W,.chip.sel.HO{background:var(--soft);color:var(--ink2);border-color:transparent;font-weight:600}
+.chip.sel.LV{background:var(--vio-l);color:var(--vio);border-color:transparent;font-weight:600}
+.prow{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--line2);align-items:center}
+.prow .ph{width:34px;height:34px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+.prow .t{font-weight:600;font-size:13.5px}
+.prow .a{font-size:11px;color:var(--faint);line-height:1.4;margin-top:1px}
+.prow .rm{margin-left:auto;color:var(--faint)}
+.drawer textarea{width:100%;min-height:72px;border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--card);outline:none;margin-top:10px;resize:vertical;font-size:13px}
+.drawer .ft{background:var(--card);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;justify-content:flex-end}
+</style>
+<div class="drawer" id="drawer"><div class="bg" data-dclose></div><div class="pane">
+ <div class="hd"><button class="btn sm line" data-dclose><svg class="i"><use href="#i-back"/></svg></button><b id="drTitle">Edit attendance</b>
+  <div style="flex:1"></div><button class="btn sm line" id="drAllPresent">Mark all absent as present</button></div>
+ <div class="bd">
+  <div>
+   <div class="sumgrid" id="drSum"></div>
+   <div class="cal">
+    <div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+    <div class="cells" id="drCells"></div>
+   </div>
+  </div>
+  <div class="daypane">
+   <h4 id="drDay">—</h4>
+   <div class="lbl" style="margin-bottom:8px">Day status</div>
+   <div class="chips" id="drStatus"></div>
+   <div class="lbl" style="margin-bottom:8px">Leave</div>
+   <div class="chips" id="drLeave"></div>
+   <div class="lbl">Punches</div>
+   <div id="drPunches"></div>
+   <button class="btn sm line" id="drAddPunch" style="margin-top:10px"><svg class="i"><use href="#i-plus"/></svg>Add punch</button>
+   <div class="lbl" style="margin-top:16px">Note</div>
+   <textarea id="drNote" placeholder="Add note"></textarea>
+  </div>
+ </div>
+ <div class="ft"><button class="btn line" data-dclose>Close</button><button class="btn" id="drSave">Save changes</button></div>
+</div></div>
+
+<!-- ============ MODAL ============ -->
+<style>
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.modal .bg{position:absolute;inset:0;background:rgba(10,16,20,.5)}
+.modal .box{position:relative;background:var(--card);border-radius:14px;width:min(520px,100%);max-height:92dvh;overflow-y:auto;box-shadow:0 20px 60px -20px rgba(0,0,0,.5)}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.modal .mh b{font-size:15px;flex:1}
+.modal .mb{padding:18px}
+.modal .mf{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.frow{display:flex;gap:12px}
+.frow>div{flex:1}
+.fld{margin-bottom:13px}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.fld label .req{color:var(--bad)}
+.fld input,.fld select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);outline:none}
+.fld input:focus,.fld select:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-l)}
+.fld input.bad{border-color:var(--bad)}
+.linkbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--soft);font-size:12.5px;word-break:break-all}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:var(--ink);color:var(--bg);padding:11px 17px;border-radius:8px;font-size:13px;font-weight:500;z-index:99;opacity:0;transition:opacity .18s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<div class="modal" id="modal"><div class="bg" data-mclose></div><div class="box">
+ <div class="mh"><b id="mTitle">—</b><button class="btn sm line" data-mclose><svg class="i"><use href="#i-x"/></svg></button></div>
+ <div class="mb" id="mBody"></div>
+ <div class="mf" id="mFoot"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+/* ===================== DATA ===================== */
+var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var DOWN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var LOCS=["A/2, Nilgiri, Wadala Truck Terminal, Sion, Mumbai 400037",
+ "10, Senapati Bapat Marg, Dadar West, Mumbai 400028",
+ "Dadar, Western Railway Station, Dadar East, Mumbai 400014",
+ "9/11, Sheriff Devji St, Masjid Bandar West, Mumbai 400003",
+ "520, McDonald, next to Andheri Railway Station, Andheri West, Mumbai 400058"];
+var DEPTS=["Back Office","Billing","Godown","Sales","MIS"];
+var S={staff:[],att:{},leaves:[],view:"team",ltab:"Pending",dash:{y:2026,m:11},dr:{emp:null,y:2026,m:11,day:null},rep:null};
+var SHIFT={in:"09:45",out:"19:00"};
+
+function pad(n){return n<10?"0"+n:""+n}
+function key(y,m,d){return y+"-"+pad(m+1)+"-"+pad(d)}
+function todayKey(){var t=new Date();return key(t.getFullYear(),t.getMonth(),t.getDate())}
+function parts(k){var p=k.split("-");return[+p[0],+p[1]-1,+p[2]]}
+function fmtLong(k){var p=parts(k);return p[2]+" "+MON[p[1]]+" "+p[0]}
+function to12(h){var p=h.split(":"),x=+p[0];return pad(x%12||12)+":"+p[1]+" "+(x>=12?"PM":"AM")}
+function m2t(m){var h=Math.floor(m/60);return pad(h%12||12)+":"+pad(m%60)+" "+(h>=12?"PM":"AM")}
+function t2m(t){var m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||"");if(!m)return 0;return (+m[1]%12+(/pm/i.test(m[3])?12:0))*60 + +m[2]}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function ic(n,c){return '<svg class="i '+(c||"")+'"><use href="#i-'+n+'"/></svg>'}
+function ini(n){var p=n.trim().split(/\s+/);return (p[0][0]+(p[1]?p[1][0]:"")).toUpperCase()}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove("on")},2000)}
+function save(){ DB.save(); }
+
+/* ===================== BOOT DATA (shared database) ===================== */
+var SESS = Session.require("admin");
+function bind(){
+ var d = DB.load();
+ S.staff = d.staff.filter(function(x){ return x.role !== "admin"; });
+ S.all   = d.staff;
+ S.att   = d.att;
+ S.leaves= d.leaves;
+}
+function seed(){ bind(); }
+function emp(id){return S.staff.filter(function(s){return s.id===id})[0]||{name:"—",phone:"",desg:""}}
+function rec(id,k){var a=S.att[id]||(S.att[id]={});return a[k]||(a[k]={status:"",punches:[]})}
+
+/* ===================== NAV ===================== */
+var TITLES={team:"My Team",live:"Live Attendance",daily:"Daily Attendance",dash:"Attendance Dashboard",leaves:"Leave Requests",reports:"Reports"};
+function go(v){
+ S.view=v;
+ document.querySelectorAll(".view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+v)});
+ document.querySelectorAll("#side a").forEach(function(a){a.classList.toggle("sel",a.dataset.v===v)});
+ document.querySelectorAll(".bnav button").forEach(function(b){b.classList.toggle("sel",b.dataset.v===v)});
+ $("vTitle").textContent=TITLES[v];
+ $("side").classList.remove("open");$("scrim2").classList.remove("on");
+ if(v==="team")renderTeam();if(v==="live")renderLive();if(v==="daily")renderDaily();
+ if(v==="dash")renderDash();if(v==="leaves")renderLeaves();
+ window.scrollTo(0,0);
+}
+document.querySelectorAll("#side a,.bnav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.v)})});
+$("btnMenu").addEventListener("click",function(){$("side").classList.add("open");$("scrim2").classList.add("on")});
+$("scrim2").addEventListener("click",function(){$("side").classList.remove("open");$("scrim2").classList.remove("on")});
+$("btnPend").addEventListener("click",function(){go("leaves")});
+
+/* ===================== MODAL ===================== */
+function modal(title,body,foot){
+ $("mTitle").textContent=title;$("mBody").innerHTML=body;$("mFoot").innerHTML=foot||"";
+ $("modal").classList.add("on");
+}
+function closeModal(){$("modal").classList.remove("on")}
+document.addEventListener("click",function(e){if(e.target.closest("[data-mclose]"))closeModal();if(e.target.closest("[data-dclose]"))$("drawer").classList.remove("on")});
+
+/* ===================== MY TEAM ===================== */
+function renderTeam(){
+ var q=($("teamQ").value||"").toLowerCase(),dep=$("teamDept").value;
+ if(!$("teamDept").options.length)$("teamDept").innerHTML='<option value="">All departments</option>'+DEPTS.map(function(d){return '<option>'+d+'</option>'}).join("");
+ var rows=S.staff.filter(function(s){return (!q||(s.name+" "+s.phone+" "+s.desg).toLowerCase().indexOf(q)>-1)&&(!dep||s.dept===dep)});
+ $("teamTbl").innerHTML='<thead><tr><th>Name</th><th>Mobile number</th><th>Designation</th><th>Department</th><th>Employee ID</th><th>Date of joining</th><th>Shift</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(function(s){
+   return '<tr><td><div class="who"><div class="av">'+ini(s.name)+'</div><div><div class="nm">'+esc(s.name)+'</div><div class="sub">'+esc(s.type)+'</div></div></div></td>'+
+    '<td>'+esc(s.phone)+'</td><td>'+esc(s.desg)+'</td><td>'+esc(s.dept)+'</td><td>'+s.id+'</td><td>'+esc(s.doj)+'</td>'+
+    '<td>'+to12(s.sin)+' – '+to12(s.sout)+'</td>'+
+    '<td style="text-align:right"><button class="btn sm line" data-edit="'+s.id+'">'+ic("edit")+'Attendance</button></td></tr>'}).join("")
+   :'<tr><td colspan="8"><div class="empty">No staff match that search</div></td></tr>')+'</tbody>';
+ $("teamTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit)})});
+}
+$("teamQ").addEventListener("input",renderTeam);
+$("teamDept").addEventListener("change",renderTeam);
+
+$("btnAdd").addEventListener("click",function(){
+ modal("Add new staff",
+  '<div class="fld"><label>Full name <span class="req">*</span></label><input id="as-name" placeholder="e.g. Ramesh Patil"></div>'+
+  '<div class="frow"><div class="fld"><label>Mobile number <span class="req">*</span></label><input id="as-phone" inputmode="numeric" maxlength="10" placeholder="10-digit number"></div>'+
+  '<div class="fld"><label>Date of joining <span class="req">*</span></label><input type="date" id="as-doj"></div></div>'+
+  '<div class="frow"><div class="fld"><label>Designation <span class="req">*</span></label><input id="as-desg" placeholder="e.g. Salesman"></div>'+
+  '<div class="fld"><label>Department</label><select id="as-dept">'+DEPTS.map(function(d){return '<option>'+d+'</option>'}).join("")+'</select></div></div>'+
+  '<div class="frow"><div class="fld"><label>Shift in</label><input type="time" id="as-sin" value="09:45"></div>'+
+  '<div class="fld"><label>Shift out</label><input type="time" id="as-sout" value="19:00"></div></div>'+
+  '<div class="fld"><label>Employee type</label><select id="as-type"><option>Full Time</option><option>Part Time</option><option>Contract</option></select></div>'+
+  '<p style="color:var(--muted);font-size:12px;margin:0">The staff member logs in with their mobile number and a password you set, or joins through the invite link.</p>',
+  '<button class="btn line" data-mclose>Cancel</button><button class="btn" id="as-save">Add staff</button>');
+ $("as-save").addEventListener("click",function(){
+  var n=$("as-name").value.trim(),p=$("as-phone").value.trim(),d=$("as-doj").value,g=$("as-desg").value.trim(),bad=0;
+  [["as-name",n],["as-phone",p.length===10],["as-doj",d],["as-desg",g]].forEach(function(f){
+   var el=$(f[0]),okv=!!f[1];el.classList.toggle("bad",!okv);if(!okv)bad++});
+  if(bad){toast("Name, mobile number, joining date and designation are required");return}
+  var dd=d.split("-");
+  var ns=DB.addStaff({name:n,phone:p,desg:g,dept:$("as-dept").value,doj:dd[2]+"/"+dd[1]+"/"+dd[0],
+   type:$("as-type").value,sin:$("as-sin").value,sout:$("as-sout").value,role:"staff",pass:"1234",active:true});
+  bind();closeModal();renderTeam();
+  toast(n+" added — code "+ns.id+", password 1234");
+ });
+});
+
+$("btnInvite").addEventListener("click",function(){
+ var link=CONFIG.RELEASES;
+ var msg="Join Ibaadat Enterprises attendance app: "+link;
+ modal("Invite staff",
+  '<p style="color:var(--muted);font-size:13px;margin:0 0 14px">Share this link with new staff. They install the app, enter their mobile number and appear here as a new joinee request for your approval.</p>'+
+  '<div class="linkbox"><span id="invLink">'+link+'</span><div style="flex:1"></div><button class="btn sm line" id="inv-copy">'+ic("copy")+'Copy</button></div>'+
+  '<div style="display:flex;gap:10px;margin-top:14px"><a class="btn line" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msg)+'">WhatsApp</a>'+
+  '<a class="btn line" style="flex:1" href="mailto:?subject=Attendance%20app%20invite&body='+encodeURIComponent(msg)+'">Email</a>'+
+  '<button class="btn line" style="flex:1" id="inv-copymsg">Copy message</button></div>'+
+  '<p style="color:var(--faint);font-size:11.5px;margin:14px 0 0">Company code: <b id="ccode">—</b> — staff can also type this code in the app instead of using the link.</p>',
+  '<button class="btn" data-mclose>Done</button>');
+ $("inv-copy").addEventListener("click",function(){cp(link,"Link copied")});
+ $("inv-copymsg").addEventListener("click",function(){cp(msg,"Message copied")});
+});
+function cp(t,m){try{navigator.clipboard.writeText(t).then(function(){toast(m)},function(){toast("Copy not allowed here")})}catch(e){toast("Copy not allowed here")}}
+
+/* ===================== LIVE ===================== */
+var liveFilter="All";
+function liveState(s){
+ var r=rec(s.id,todayKey()),pIn=r.punches.filter(function(p){return p.k==="In"})[0],
+     pOut=r.punches.filter(function(p){return p.k==="Out"}).slice(-1)[0];
+ if(r.status==="L")return{k:"Leave",t:"",loc:"",cls:"lv"};
+ if(r.status==="W")return{k:"Week off",t:"",loc:"",cls:""};
+ if(pOut)return{k:"Out",t:pOut.t,loc:pOut.loc,cls:"out"};
+ if(pIn)return{k:"In",t:pIn.t,loc:pIn.loc,cls:"in",late:r.late};
+ return{k:"No punch in",t:"",loc:"",cls:"no"};
+}
+function renderLive(){
+ var q=($("liveQ").value||"").toLowerCase();
+ var all=S.staff.map(function(s){return{s:s,st:liveState(s)}});
+ var c={In:0,Out:0,"No punch in":0,Late:0,Leave:0};
+ all.forEach(function(x){c[x.st.k]=(c[x.st.k]||0)+1;if(x.st.late)c.Late++});
+ $("liveSub").textContent="As on "+fmtLong(todayKey())+" · "+S.staff.length+" staff";
+ $("liveChips").innerHTML=[["All",S.staff.length],["In",c.In],["Out",c.Out],["No punch in",c["No punch in"]],["Late",c.Late],["Leave",c.Leave]]
+  .map(function(f){return '<button class="cbtn'+(liveFilter===f[0]?" sel":"")+'" data-lf="'+f[0]+'">'+f[0]+' ('+(f[1]||0)+')</button>'}).join("");
+ $("liveChips").querySelectorAll("[data-lf]").forEach(function(b){b.addEventListener("click",function(){liveFilter=b.dataset.lf;renderLive()})});
+ var rows=all.filter(function(x){
+  if(q&&x.s.name.toLowerCase().indexOf(q)<0)return false;
+  if(liveFilter==="All")return true;
+  if(liveFilter==="Late")return !!x.st.late;
+  return x.st.k===liveFilter;
+ });
+ $("liveTbl").innerHTML='<thead><tr><th>Staff</th><th>Location</th><th>Status</th><th>Time</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(function(x){
+   return '<tr><td><div class="who"><div class="av">'+ini(x.s.name)+'</div><div><div class="nm">'+esc(x.s.name)+'</div><div class="sub">'+esc(x.s.desg)+'</div></div></div></td>'+
+   '<td style="white-space:normal;max-width:380px;color:var(--muted);font-size:12px">'+esc(x.st.loc||"—")+'</td>'+
+   '<td><span class="bdg '+x.st.cls+'">'+x.st.k+'</span>'+(x.st.late?' <span class="bdg late">Late</span>':'')+'</td>'+
+   '<td>'+(x.st.t||"—")+'</td>'+
+   '<td style="text-align:right"><button class="btn sm line" data-edit="'+x.s.id+'">'+ic("edit")+'Edit</button></td></tr>'}).join("")
+   :'<tr><td colspan="5"><div class="empty">Nobody in this list</div></td></tr>')+'</tbody>';
+ $("liveTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit,todayKey())})});
+}
+$("liveQ").addEventListener("input",renderLive);
+$("btnLiveRefresh").addEventListener("click",function(){renderLive();toast("Refreshed")});
+
+/* ===================== DAILY ===================== */
+function renderDaily(){
+ if(!$("dailyDate").value)$("dailyDate").value=todayKey();
+ var k=$("dailyDate").value;
+ $("dailyTbl").innerHTML='<thead><tr><th>Staff</th><th>Punch in</th><th>Punch out</th><th>Hours</th><th>Status</th><th>Mark</th><th></th></tr></thead><tbody>'+
+  S.staff.map(function(s){
+   var r=rec(s.id,k),pIn=r.punches.filter(function(p){return p.k==="In"})[0],
+       pOut=r.punches.filter(function(p){return p.k==="Out"}).slice(-1)[0],
+       w=(pIn&&pOut)?t2m(pOut.t)-t2m(pIn.t):0,
+       st=r.punches.length?"P":(r.status||"A");
+   return '<tr><td><div class="who"><div class="av">'+ini(s.name)+'</div><div class="nm">'+esc(s.name)+'</div></div></td>'+
+    '<td>'+(pIn?pIn.t:"—")+(r.late?' <span class="bdg late">Late</span>':'')+'</td><td>'+(pOut?pOut.t:"—")+'</td>'+
+    '<td>'+(w?Math.floor(w/60)+"h "+pad(w%60)+"m":"—")+'</td>'+
+    '<td><span class="bdg '+({P:"in",A:"no",H:"late",L:"lv",W:""}[st]||"")+'">'+({P:"Present",A:"Absent",H:"Half day",L:"Leave",W:"Week off"}[st]||st)+'</span></td>'+
+    '<td><button class="btn sm line" data-mk="'+s.id+'|P">P</button> <button class="btn sm line" data-mk="'+s.id+'|A">A</button> <button class="btn sm line" data-mk="'+s.id+'|H">H</button></td>'+
+    '<td style="text-align:right"><button class="btn sm line" data-edit="'+s.id+'">'+ic("edit")+'Edit</button></td></tr>'}).join("")+'</tbody>';
+ $("dailyTbl").querySelectorAll("[data-mk]").forEach(function(b){b.addEventListener("click",function(){
+  var p=b.dataset.mk.split("|"),r=rec(p[0],k);r.status=p[1];if(p[1]!=="P")r.punches=[];save();renderDaily();toast("Marked")})});
+ $("dailyTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit,k)})});
+}
+$("dailyDate").addEventListener("change",renderDaily);
+$("btnAllPresent").addEventListener("click",function(){
+ var k=$("dailyDate").value,n=0;
+ S.staff.forEach(function(s){var r=rec(s.id,k);if(!r.punches.length&&r.status!=="W"&&r.status!=="L"){r.status="P";n++}});
+ save();renderDaily();toast(n+" staff marked present");
+});
+
+/* ===================== DASHBOARD ===================== */
+function monthOpts(el){
+ if(el.options.length)return;
+ el.innerHTML=[[2026,11],[2026,10],[2026,9]].map(function(o){return '<option value="'+o[0]+"-"+o[1]+'">'+MON[o[1]]+' '+o[0]+'</option>'}).join("");
+}
+function statsFor(id,y,m){
+ var a=S.att[id]||{},c={P:0,A:0,H:0,L:0,W:0,LATE:0,MIN:0},today=new Date();
+ var last=(y===today.getFullYear()&&m===today.getMonth())?today.getDate():new Date(y,m+1,0).getDate();
+ for(var d=1;d<=last;d++){
+  var r=a[key(y,m,d)];
+  if(!r){c.A++;continue}
+  if(r.punches&&r.punches.length){c.P++;if(r.late)c.LATE++;
+   var i=r.punches.filter(function(p){return p.k==="In"})[0],o=r.punches.filter(function(p){return p.k==="Out"}).slice(-1)[0];
+   if(i&&o)c.MIN+=Math.max(0,t2m(o.t)-t2m(i.t));
+  } else if(r.status==="P"){c.P++} else if(r.status)c[r.status]=(c[r.status]||0)+1; else c.A++;
+ }
+ return c;
+}
+function renderDash(){
+ monthOpts($("dashMonth"));
+ var mv=$("dashMonth").value||"2026-11",p=mv.split("-");S.dash.y=+p[0];S.dash.m=+p[1];
+ var y=S.dash.y,m=S.dash.m,last=new Date(y,m+1,0).getDate(),today=new Date();
+ var maxD=(y===today.getFullYear()&&m===today.getMonth())?today.getDate():last;
+ var dsel=$("dashDay"),prev=dsel.value;
+ dsel.innerHTML=[];
+ var opts='';for(var d=maxD;d>=1;d--)opts+='<option value="'+key(y,m,d)+'">Punch times: '+d+" "+MON[m].slice(0,3)+'</option>';
+ dsel.innerHTML=opts;
+ if(prev&&prev.indexOf(y+"-"+pad(m+1))===0)dsel.value=prev;
+ var dk=dsel.value,q=($("dashQ").value||"").toLowerCase();
+ var rows=S.staff.filter(function(s){return !q||(s.name+" "+s.phone).toLowerCase().indexOf(q)>-1});
+ var tot={P:0,A:0,H:0,L:0,LATE:0};
+ S.staff.forEach(function(s){var c=statsFor(s.id,y,m);tot.P+=c.P;tot.A+=c.A;tot.H+=c.H;tot.L+=c.L;tot.LATE+=c.LATE});
+ $("dashTiles").innerHTML=[["Staff",S.staff.length,"on the app"],["Present days",tot.P,MON[m]+" total"],["Absent days",tot.A,MON[m]+" total"],
+  ["Late marks",tot.LATE,MON[m]+" total"],["Leave days",tot.L+tot.H,"paid + half day"]]
+  .map(function(t){return '<div class="tile"><div class="k">'+t[0]+'</div><div class="n">'+t[1]+'</div><div class="s">'+t[2]+'</div></div>'}).join("");
+ $("dashTbl").innerHTML='<thead><tr><th>Name</th><th>Mobile</th><th>Emp ID</th><th>Designation</th><th>Present</th><th>Absent</th><th>Half day</th><th>Late</th><th>Leave</th><th>Hours</th><th>In ('+parts(dk)[2]+')</th><th>Out ('+parts(dk)[2]+')</th><th></th></tr></thead><tbody>'+
+  (rows.length?rows.map(function(s){
+   var c=statsFor(s.id,y,m),r=rec(s.id,dk),
+    pIn=r.punches.filter(function(p){return p.k==="In"})[0],pOut=r.punches.filter(function(p){return p.k==="Out"}).slice(-1)[0];
+   return '<tr><td><div class="who"><div class="av">'+ini(s.name)+'</div><div class="nm">'+esc(s.name)+'</div></div></td>'+
+    '<td>'+esc(s.phone)+'</td><td>'+s.id+'</td><td>'+esc(s.desg)+'</td>'+
+    '<td><b>'+c.P+'</b></td><td>'+c.A+'</td><td>'+c.H+'</td><td>'+(c.LATE?'<span class="bdg late">'+c.LATE+'</span>':0)+'</td><td>'+c.L+'</td>'+
+    '<td>'+Math.floor(c.MIN/60)+'h</td>'+
+    '<td>'+(pIn?pIn.t:'<span style="color:var(--faint)">—</span>')+'</td><td>'+(pOut?pOut.t:'<span style="color:var(--faint)">—</span>')+'</td>'+
+    '<td style="text-align:right"><button class="btn sm line" data-edit="'+s.id+'">'+ic("edit")+'Edit</button></td></tr>'}).join("")
+   :'<tr><td colspan="13"><div class="empty">No staff match that search</div></td></tr>')+'</tbody>';
+ $("dashTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit,dk)})});
+}
+$("dashMonth").addEventListener("change",renderDash);
+$("dashDay").addEventListener("change",renderDash);
+$("dashQ").addEventListener("input",renderDash);
+$("btnExpMonth").addEventListener("click",function(){go("reports");$("repMonth2").value=S.dash.y+"-"+S.dash.m;repMonth()});
+
+/* ===================== LEAVES ===================== */
+function renderLeaves(){
+ monthOpts($("lvMonth"));
+ if(!$("lvType").options.length)$("lvType").innerHTML='<option value="">All leave types</option>'+
+  ["Privilege Leave","Sick Leave","Casual Leave","Unpaid Leave","Half Day Leave"].map(function(t){return '<option>'+t+'</option>'}).join("");
+ var ty=$("lvType").value;
+ var list=S.leaves.filter(function(l){
+  if(ty&&l.type!==ty)return false;
+  return S.ltab==="Pending"?l.status==="Pending":l.status!=="Pending";
+ });
+ var n=S.leaves.filter(function(l){return l.status==="Pending"}).length;
+ $("pendCt").textContent=n;$("sideCt").textContent=n;$("sideCt").style.display=n?"":"none";
+ $("lvList").innerHTML=list.length?'<div class="tblwrap"><table><thead><tr><th>Staff</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Applied</th><th>Status</th><th></th></tr></thead><tbody>'+
+  list.map(function(l){
+   var e=emp(l.emp),days=Math.round((new Date(l.to)-new Date(l.from))/864e5)+1;
+   return '<tr><td><div class="who"><div class="av">'+ini(e.name)+'</div><div><div class="nm">'+esc(e.name)+'</div><div class="sub">'+esc(e.desg)+'</div></div></div></td>'+
+    '<td>'+esc(l.type)+'</td><td>'+fmtLong(l.from)+(l.to!==l.from?' – '+fmtLong(l.to):'')+'</td><td>'+days+'</td>'+
+    '<td style="white-space:normal;max-width:260px;color:var(--muted)">'+esc(l.reason)+'</td><td style="color:var(--muted)">'+esc(l.on||"")+'</td>'+
+    '<td><span class="bdg '+(l.status==="Approved"?"in":l.status==="Rejected"?"no":"late")+'">'+l.status+'</span></td>'+
+    '<td style="text-align:right">'+(l.status==="Pending"
+      ?'<button class="btn sm" data-ap="'+l.id+'">Approve</button> <button class="btn sm line" data-rj="'+l.id+'">Reject</button>'
+      :'<button class="btn sm line" data-view="'+l.emp+'|'+l.from+'">Open</button>')+'</td></tr>'}).join("")+'</tbody></table></div>'
+  :'<div class="card"><div class="empty">No '+(S.ltab==="Pending"?"pending":"past")+' leave requests</div></div>';
+ $("lvList").querySelectorAll("[data-ap]").forEach(function(b){b.addEventListener("click",function(){decide(+b.dataset.ap,"Approved")})});
+ $("lvList").querySelectorAll("[data-rj]").forEach(function(b){b.addEventListener("click",function(){decide(+b.dataset.rj,"Rejected")})});
+ $("lvList").querySelectorAll("[data-view]").forEach(function(b){b.addEventListener("click",function(){var p=b.dataset.view.split("|");openDrawer(p[0],p[1])})});
+}
+function decide(id,st){
+ var l=S.leaves.filter(function(x){return x.id===id})[0];if(!l)return;
+ l.status=st;
+ if(st==="Approved"){
+  var d=new Date(l.from),end=new Date(l.to);
+  while(d<=end){var k=key(d.getFullYear(),d.getMonth(),d.getDate());
+   var r=rec(l.emp,k);r.status=l.type==="Half Day Leave"?"H":"L";r.leave=l.type==="Unpaid Leave"?"UL":(l.type==="Half Day Leave"?"HL":"L");r.punches=[];
+   d.setDate(d.getDate()+1);}
+ }
+ save(); Sync.push("leave-decision",{id:l.id,status:st}); renderLeaves(); toast("Leave "+st.toLowerCase()+" for "+emp(l.emp).name);
+}
+document.querySelectorAll("[data-lt]").forEach(function(b){b.addEventListener("click",function(){
+ S.ltab=b.dataset.lt;document.querySelectorAll("[data-lt]").forEach(function(x){x.classList.toggle("sel",x===b)});renderLeaves()})});
+$("lvType").addEventListener("change",renderLeaves);
+
+/* ===================== EDIT DRAWER ===================== */
+function openDrawer(id,dk){
+ S.dr.emp=id;
+ var k=dk||todayKey(),p=parts(k);S.dr.y=p[0];S.dr.m=p[1];S.dr.day=k;
+ $("drTitle").textContent="Edit attendance — "+emp(id).name;
+ drawCal();drawDay();
+ $("drawer").classList.add("on");
+}
+function drawCal(){
+ var id=S.dr.emp,y=S.dr.y,m=S.dr.m,last=new Date(y,m+1,0).getDate(),first=new Date(y,m,1).getDay(),today=new Date();
+ var c=statsFor(id,y,m),cells="";
+ $("drSum").innerHTML=[["Present",c.P],["Absent",c.A],["Half day",c.H],["Paid leave",c.L],["Week off",c.W],["Late",c.LATE]]
+  .map(function(s){return '<div><div class="n">'+s[1]+'</div><div class="l">'+s[0]+'</div></div>'}).join("");
+ for(var i=0;i<first;i++)cells+='<button class="F" disabled></button>';
+ for(var d=1;d<=last;d++){
+  var k=key(y,m,d),r=(S.att[id]||{})[k],dt=new Date(y,m,d),cls,mk="";
+  if(dt>today)cls="F";
+  else if(r&&r.punches&&r.punches.length){cls="P";if(r.late)mk="LATE"}
+  else if(r&&r.status)cls=r.status==="P"?"P":r.status;
+  else cls="A";
+  cells+='<button class="'+cls+(k===S.dr.day?" sel":"")+'" data-d="'+k+'"'+(cls==="F"?" disabled":"")+'>'+pad(d)+(mk?'<span class="mk">'+mk+'</span>':'')+'</button>';
+ }
+ $("drCells").innerHTML=cells;
+ $("drCells").querySelectorAll("[data-d]").forEach(function(b){b.addEventListener("click",function(){S.dr.day=b.dataset.d;drawCal();drawDay()})});
+}
+function drawDay(){
+ var id=S.dr.emp,k=S.dr.day,r=rec(id,k);
+ var st=r.punches.length?"P":(r.status||"A");
+ $("drDay").textContent=fmtLong(k)+" · "+DOWN[new Date(parts(k)[0],parts(k)[1],parts(k)[2]).getDay()];
+ $("drStatus").innerHTML=[["Absent","A"],["Half day","H"],["Present","P"],["Week off","W"],["Holiday","HO"]]
+  .map(function(c){return '<button class="chip '+c[1]+(st===c[1]?" sel":"")+'" data-st="'+c[1]+'">'+c[0]+'</button>'}).join("");
+ $("drLeave").innerHTML=[["Paid leave","L"],["Half day leave","HL"],["Unpaid leave","UL"]]
+  .map(function(l){return '<button class="chip LV'+(r.leave===l[1]?" sel":"")+'" data-lv="'+l[1]+'">'+l[0]+'</button>'}).join("");
+ $("drPunches").innerHTML=r.punches.length?r.punches.map(function(p,i){
+  return '<div class="prow"><div class="ph">'+ic(p.k==="In"?"pin":"flag")+'</div><div style="flex:1;min-width:0">'+
+   '<div class="t">'+p.t+' <span style="color:var(--muted);font-weight:400">· '+p.k+'</span></div>'+
+   '<div class="a">'+esc(p.loc||"—")+'</div></div>'+
+   '<button class="rm" data-rm="'+i+'">'+ic("x")+'</button></div>'}).join(""):'<div style="color:var(--faint);font-size:12.5px;padding:10px 0">No punches recorded</div>';
+ $("drNote").value=r.note||"";
+ $("drStatus").querySelectorAll("[data-st]").forEach(function(b){b.addEventListener("click",function(){
+  r.status=b.dataset.st;if(b.dataset.st!=="P")r.punches=[];r.leave=null;drawCal();drawDay()})});
+ $("drLeave").querySelectorAll("[data-lv]").forEach(function(b){b.addEventListener("click",function(){
+  r.leave=r.leave===b.dataset.lv?null:b.dataset.lv;
+  r.status=r.leave?(b.dataset.lv==="HL"?"H":"L"):"A";if(r.leave)r.punches=[];drawCal();drawDay()})});
+ $("drPunches").querySelectorAll("[data-rm]").forEach(function(b){b.addEventListener("click",function(){
+  r.punches.splice(+b.dataset.rm,1);drawCal();drawDay()})});
+}
+$("drAddPunch").addEventListener("click",function(){
+ var r=rec(S.dr.emp,S.dr.day),kind=r.punches.some(function(p){return p.k==="In"})?"Out":"In";
+ modal("Add punch",
+  '<div class="frow"><div class="fld"><label>Type</label><select id="ap-k"><option'+(kind==="In"?" selected":"")+'>In</option><option'+(kind==="Out"?" selected":"")+'>Out</option></select></div>'+
+  '<div class="fld"><label>Time</label><input type="time" id="ap-t" value="'+(kind==="In"?"09:45":"19:00")+'"></div></div>'+
+  '<div class="fld"><label>Location / remark</label><input id="ap-l" placeholder="Entered by admin"></div>',
+  '<button class="btn line" data-mclose>Cancel</button><button class="btn" id="ap-ok">Add punch</button>');
+ $("ap-ok").addEventListener("click",function(){
+  r.punches.push({k:$("ap-k").value,t:to12($("ap-t").value),loc:$("ap-l").value.trim()||"Added by admin"});
+  r.punches.sort(function(a,b){return t2m(a.t)-t2m(b.t)});
+  r.status="P";r.late=t2m(r.punches[0].t)>t2m(to12(SHIFT.in));
+  closeModal();drawCal();drawDay();
+ });
+});
+$("drAllPresent").addEventListener("click",function(){
+ var id=S.dr.emp,y=S.dr.y,m=S.dr.m,today=new Date(),n=0;
+ var last=(y===today.getFullYear()&&m===today.getMonth())?today.getDate():new Date(y,m+1,0).getDate();
+ for(var d=1;d<=last;d++){var dt=new Date(y,m,d);if(dt.getDay()===0)continue;
+  var r=rec(id,key(y,m,d));if(!r.punches.length&&r.status!=="L"&&r.status!=="H"&&r.status!=="W"){r.status="P";n++}}
+ drawCal();drawDay();toast(n+" day(s) marked present");
+});
+$("drSave").addEventListener("click",function(){
+ var r=rec(S.dr.emp,S.dr.day);r.note=$("drNote").value.trim();
+ save(); Sync.push("attendance",{emp:S.dr.emp,date:S.dr.day,rec:rec(S.dr.emp,S.dr.day)}); $("drawer").classList.remove("on");
+ if(S.view==="dash")renderDash();if(S.view==="daily")renderDaily();if(S.view==="live")renderLive();
+ toast("Attendance updated for "+emp(S.dr.emp).name);
+});
+
+/* ===================== REPORTS ===================== */
+function fillRep(){
+ monthOpts($("repMonth1"));monthOpts($("repMonth2"));monthOpts($("repMonth3"));
+ $("repStaff").innerHTML=S.staff.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join("");
+}
+function showRep(title,meta,head,rows){
+ S.rep={head:head,rows:rows};
+ $("repOut").style.display="block";$("repTitle").textContent=title;$("repMeta").textContent=meta;
+ $("repTbl").innerHTML='<thead><tr>'+head.map(function(h){return '<th>'+esc(h)+'</th>'}).join("")+'</tr></thead><tbody>'+
+  rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>'}).join("")+'</tr>'}).join("")+'</tbody>';
+ $("repOut").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function repPerson(){
+ var id=$("repStaff").value,p=$("repMonth1").value.split("-"),y=+p[0],m=+p[1],s=emp(id);
+ var last=new Date(y,m+1,0).getDate(),today=new Date(),rows=[];
+ for(var d=1;d<=last;d++){
+  var k=key(y,m,d),dt=new Date(y,m,d);if(dt>today)break;
+  var r=(S.att[id]||{})[k]||{status:"A",punches:[]},
+   pIn=(r.punches||[]).filter(function(x){return x.k==="In"})[0],
+   pOut=(r.punches||[]).filter(function(x){return x.k==="Out"}).slice(-1)[0],
+   w=(pIn&&pOut)?t2m(pOut.t)-t2m(pIn.t):0,
+   st=r.punches&&r.punches.length?"Present":({A:"Absent",H:"Half day",L:"Paid leave",W:"Week off",P:"Present"}[r.status]||"Absent");
+  rows.push([d+" "+MON[m].slice(0,3),DOWN[dt.getDay()].slice(0,3),st,pIn?pIn.t:"",pOut?pOut.t:"",w?Math.floor(w/60)+"h "+pad(w%60)+"m":"",r.late?"Late":"",pIn?pIn.loc:""]);
+ }
+ showRep("Person-wise report — "+s.name,MON[m]+" "+y+" · "+s.desg+" · "+s.phone,
+  ["Date","Day","Status","Punch in","Punch out","Hours","Remark","Location"],rows);
+}
+function repMonth(){
+ var p=$("repMonth2").value.split("-"),y=+p[0],m=+p[1];
+ var rows=S.staff.map(function(s){var c=statsFor(s.id,y,m);
+  return [s.name,s.id,s.phone,s.desg,c.P,c.A,c.H,c.L,c.W,c.LATE,Math.floor(c.MIN/60)+"h "+pad(c.MIN%60)+"m"]});
+ showRep("Month-wise report",MON[m]+" "+y+" · "+S.staff.length+" staff",
+  ["Name","Emp ID","Mobile","Designation","Present","Absent","Half day","Leave","Week off","Late","Total hours"],rows);
+}
+function repMuster(){
+ var p=$("repMonth3").value.split("-"),y=+p[0],m=+p[1],last=new Date(y,m+1,0).getDate(),today=new Date();
+ var maxD=(y===today.getFullYear()&&m===today.getMonth())?today.getDate():last,head=["Name"];
+ for(var d=1;d<=maxD;d++)head.push(String(d));head.push("P","A");
+ var rows=S.staff.map(function(s){
+  var row=[s.name],c=statsFor(s.id,y,m);
+  for(var d=1;d<=maxD;d++){var r=(S.att[s.id]||{})[key(y,m,d)];
+   row.push(!r?"A":(r.punches&&r.punches.length?(r.late?"P*":"P"):({A:"A",H:"H",L:"L",W:"W",P:"P"}[r.status]||"A")))}
+  row.push(c.P,c.A);return row});
+ showRep("Muster register",MON[m]+" "+y+" · P present, A absent, H half day, L leave, W week off, * late",head,rows);
+}
+$("btnRepPerson").addEventListener("click",repPerson);
+$("btnRepMonth").addEventListener("click",repMonth);
+$("btnRepMuster").addEventListener("click",repMuster);
+$("btnRepCopy").addEventListener("click",function(){
+ if(!S.rep)return;
+ var csv=[S.rep.head].concat(S.rep.rows).map(function(r){return r.map(function(c){
+  c=String(c==null?"":c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
+ cp(csv,"Report copied as CSV — paste into Excel");
+});
+
+/* ===================== BOOT ===================== */
+bind();fillRep();renderTeam();renderLeaves();PWA.init();
+$("ccode").textContent=CONFIG.COMPANY_CODE;
+document.querySelector(".topbar .me").textContent=ini(SESS?SESS.name:"Admin");
+document.querySelector(".topbar .me").style.cursor="pointer";
+document.querySelector(".topbar .me").title="Log out";
+document.querySelector(".topbar .me").addEventListener("click",function(){ Session.clear();location.href="index.html"; });
+Sync.run().then(function(ok){ if(ok){ bind(); renderTeam(); renderLeaves(); if(S.view==="dash")renderDash(); } });
+setInterval(function(){ Sync.run().then(function(ok){ if(ok){ bind(); if(S.view==="live")renderLive(); if(S.view==="dash")renderDash(); if(S.view==="leaves")renderLeaves(); } }); },120000);
+$("dailyDate").value=todayKey();
+setInterval(function(){if(S.view==="live")renderLive()},60000);
+</script>
+</body>
+</html>

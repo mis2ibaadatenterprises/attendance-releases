@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ibaadat Attendance</title>
+<meta name="claude:search" content="Login screen of a company staff attendance app. Staff or admin sign in with an employee code or mobile number and a password, then go to the punch in and punch out screen or the admin dashboard. Clean white and green office app with an install option.">
+<meta name="theme-color" content="#0d6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+body{display:grid;place-items:center;background:var(--bg);padding:22px}
+.wrap{width:min(380px,100%)}
+.mark{width:48px;height:48px;border-radius:11px;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:17px;font-weight:700;margin-bottom:20px}
+.co{font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:22px;margin:6px 0 4px}
+.tag{color:var(--muted);font-size:13.5px;margin:0 0 24px}
+.err{color:var(--bad);font-size:12.5px;margin:-4px 0 12px;display:none}
+.foot{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;line-height:1.7}
+#install{display:none;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mark">IE</div>
+  <div class="co" id="coName">Ibaadat Enterprises LLP</div>
+  <h1>Staff Attendance</h1>
+  <p class="tag">Sign in with your employee code or mobile number.</p>
+
+  <div class="fld"><label>Employee code / mobile</label><input id="u" autocomplete="username" placeholder="E05 or 9867549184"></div>
+  <div class="fld"><label>Password</label><input id="p" type="password" autocomplete="current-password" placeholder="••••"></div>
+  <div class="err" id="err">Wrong code or password.</div>
+  <button class="btn block" id="go">Sign in</button>
+  <button class="btn line block" id="install">Install this app</button>
+
+  <div class="foot">
+    <b>Demo:</b> E01 / 1234 (admin) · E05 / 1234 (staff)<br>
+    Company code <b id="cc">—</b> · v<span id="ver">—</span> · support <span id="sup">—</span>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+document.getElementById("coName").textContent = CONFIG.COMPANY;
+document.getElementById("cc").textContent = CONFIG.COMPANY_CODE;
+document.getElementById("ver").textContent = CONFIG.VERSION;
+document.getElementById("sup").textContent = CONFIG.SUPPORT;
+
+DB.load();
+Sync.run();
+PWA.init();
+
+var s = Session.get();
+if (s) location.href = s.role === "admin" ? "admin.html" : "staff.html";
+
+function signIn() {
+  var u = document.getElementById("u").value.trim(), p = document.getElementById("p").value.trim();
+  var rec = DB.byPhone(u);
+  if (!rec || String(rec.pass) !== p || rec.active === false) { document.getElementById("err").style.display = "block"; return; }
+  Session.set({ id: rec.id, name: rec.name, role: rec.role || "staff" });
+  location.href = (rec.role === "admin") ? "admin.html" : "staff.html";
+}
+document.getElementById("go").addEventListener("click", signIn);
+document.getElementById("p").addEventListener("keydown", function (e) { if (e.key === "Enter") signIn(); });
+
+/* install prompt (Android / desktop Chrome) */
+var deferred = null;
+window.addEventListener("beforeinstallprompt", function (e) {
+  e.preventDefault(); deferred = e;
+  document.getElementById("install").style.display = "block";
+});
+document.getElementById("install").addEventListener("click", function () {
+  if (!deferred) { toast("Open the browser menu and choose Add to Home screen"); return; }
+  deferred.prompt(); deferred = null; this.style.display = "none";
+});
+</script>
+</body>
+</html>

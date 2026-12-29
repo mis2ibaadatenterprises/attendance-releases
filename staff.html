@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ibaadat Attendance — Staff App</title>
+<meta name="claude:search" content="Staff attendance mobile app for a company. Employees punch in and punch out with a selfie and location, see hours worked today, view a monthly attendance calendar of present, absent, half day, late and leave days, request leave against a balance, and open a profile with personal, employment, bank and attendance details. Clean corporate white and green interface with line icons, like a payroll or HRMS phone app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0d6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+ --ink:#10161a;--ink2:#39434a;--muted:#67737c;--faint:#97a2aa;
+ --line:#e4e8eb;--line2:#eef1f3;--bg:#f6f7f8;--card:#fff;--soft:#f3f5f6;
+ --ac:#0d6b4f;--ac2:#0a5540;--ac-l:#e9f3ef;
+ --ok:#15795a;--ok-l:#e8f4ef;--bad:#b0433e;--bad-l:#fbeceb;
+ --warn:#8f6512;--warn-l:#fbf2e3;--info:#2a5c96;--info-l:#eaf1f9;--vio:#5b4a9c;--vio-l:#eeebf7;
+ --sh:0 1px 2px rgba(16,22,26,.05);--r:12px;
+}
+@media (prefers-color-scheme:dark){:root{
+ --ink:#eceff1;--ink2:#c3cbd1;--muted:#8d98a0;--faint:#6b767e;
+ --line:#242d33;--line2:#1d262b;--bg:#0c1114;--card:#131a1e;--soft:#192227;
+ --ac:#2f9d78;--ac2:#3fb089;--ac-l:#12332a;
+ --ok-l:#12302a;--bad-l:#301a19;--warn-l:#2d2514;--info-l:#15243a;--vio-l:#211d36;
+ --sh:0 1px 2px rgba(0,0,0,.4);}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#dadfe2;color:var(--ink);font:14.5px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+@media (prefers-color-scheme:dark){body{background:#070a0c}}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{margin:0;letter-spacing:-.011em;font-weight:600}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-finger" viewBox="0 0 24 24"><path d="M12 11v3a9 9 0 0 1-.6 3.2"/><path d="M8 11a4 4 0 0 1 8 0v2a13 13 0 0 1-.5 3.5"/><path d="M4.8 15A9 9 0 0 1 4 11a8 8 0 0 1 16 0 20 20 0 0 1-.3 3.5"/><path d="M7.5 19.2A12 12 0 0 0 9 14v-3a3 3 0 0 1 6 0"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 15-7v16L3 13z"/><path d="M3 11v2a2 2 0 0 0 2 2h2l1.5 5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M3 11h3l3-3 4 4 3-3 5 5"/><path d="M3 11v5a2 2 0 0 0 2 2h12"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h11l3 3v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/></symbol>
+<symbol id="i-bank" viewBox="0 0 24 24"><path d="m3 10 9-6 9 6"/><path d="M5 10v9M19 10v9M9 10v9M15 10v9M3 20h18"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15.5 12v2.5"/></symbol>
+<symbol id="i-case" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16a3 3 0 0 1 6 0"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</defs></svg>
+
+<style>
+#phone{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:0 0 50px rgba(0,0,0,.18)}
+.scr{display:none;flex:1;flex-direction:column;min-height:0}
+.scr.on{display:flex}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:10px;background:var(--ac);color:#fff;font-weight:600;font-size:14.5px;transition:opacity .12s}
+.btn:active{opacity:.85}
+.btn.red{background:var(--bad)}
+.btn.line{background:var(--card);border:1px solid var(--line);color:var(--ink2)}
+.btn.soft{background:var(--soft);color:var(--muted)}
+.btn[disabled]{opacity:.55}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.fld input,.fld select,.fld textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);outline:none}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-l)}
+.lbl{font-size:11.5px;font-weight:600;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.empty{text-align:center;color:var(--faint);padding:40px 14px;font-size:13.5px}
+.sep{height:1px;background:var(--line);margin:0 16px}
+</style>
+<div id="phone">
+
+
+<!-- ================= APP ================= -->
+<style>
+#app{display:none;flex:1;flex-direction:column;min-height:0}
+#app.on{display:flex}
+.appbar{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px;padding:12px 16px}
+.appbar .mk{width:32px;height:32px;border-radius:8px;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:.02em}
+.appbar .ti{flex:1;min-width:0}
+.appbar .ti b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar .ti span{font-size:11.5px;color:var(--muted)}
+.ib{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--ink2);position:relative}
+.ib:active{background:var(--soft)}
+.ib .dot{position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--bad);display:none}
+.ib .dot.on{display:block}
+.nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 4px;color:var(--faint);font-size:11px;font-weight:500}
+.nav button.sel{color:var(--ac)}
+.nav button.sel span{font-weight:600}
+.nav svg.i{width:20px;height:20px}
+</style>
+<div id="app" class="on">
+  <div class="appbar">
+    <div class="mk">IE</div>
+    <div class="ti"><b id="heroName">—</b><span id="heroRole">—</span></div>
+    <button class="ib" id="btnBell"><svg class="i"><use href="#i-bell"/></svg><span class="dot on" id="bellDot"></span></button>
+    <button class="ib" id="btnMore"><svg class="i"><use href="#i-dots"/></svg></button>
+  </div>
+
+  <!-- ---------- ATTENDANCE ---------- -->
+  <style>
+  .today{background:var(--card);border-bottom:1px solid var(--line);padding:16px}
+  .today .r1{display:flex;align-items:baseline;gap:10px}
+  .today .d{font-size:17px;font-weight:600}
+  .today .clk{margin-left:auto;font-size:12.5px;color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--soft);color:var(--muted);letter-spacing:.02em}
+  .badge.p{background:var(--ok-l);color:var(--ok)}
+  .badge.a{background:var(--bad-l);color:var(--bad)}
+  .badge.w{background:var(--warn-l);color:var(--warn)}
+  .punchcard{margin:14px 16px;padding:20px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);text-align:center}
+  .ring{width:148px;height:148px;margin:0 auto 16px;border-radius:50%;position:relative;background:conic-gradient(var(--ac) var(--pct,0%),var(--line2) 0)}
+  .ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--card)}
+  .ring .inner{position:absolute;inset:14px;border-radius:50%;overflow:hidden;background:var(--soft);display:grid;place-items:center;color:var(--faint);font-size:11.5px;padding:14px;line-height:1.5;z-index:1}
+  .ring .inner img{width:100%;height:100%;object-fit:cover}
+  .ring .inner svg.i{width:22px;height:22px;margin-bottom:6px}
+  .worked{font-size:24px;font-weight:600;letter-spacing:-.02em}
+  .wlbl{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .splits{display:flex;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+  .splits div{flex:1;text-align:center;border-right:1px solid var(--line)}
+  .splits div:last-child{border-right:0}
+  .splits .k{font-size:11px;color:var(--muted)}
+  .splits .v{font-size:15px;font-weight:600;margin-top:3px}
+  .splits .v.na{color:var(--faint);font-weight:500}
+  .pwrap{padding:0 16px}
+  .pmeta{text-align:center;color:var(--faint);font-size:11.5px;margin:10px 0 2px}
+  .sec{padding:18px 16px 0}
+  .sec .hd{display:flex;align-items:center;margin-bottom:9px}
+  .sec .hd .lbl{flex:1}
+  .plist{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+  .prow{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line2);align-items:center}
+  .prow:last-child{border-bottom:0}
+  .prow img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--soft);flex:0 0 auto}
+  .prow .ph{width:40px;height:40px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+  .prow .t{font-weight:600;font-size:14px}
+  .prow .a{font-size:11.5px;color:var(--faint);line-height:1.4;margin-top:2px}
+  .prow .tg{margin-left:auto;font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:5px;background:var(--ok-l);color:var(--ok);letter-spacing:.04em;flex:0 0 auto}
+  .prow .tg.o{background:var(--bad-l);color:var(--bad)}
+  .linkrow{display:flex;align-items:center;gap:11px;width:100%;margin:14px 16px 24px;width:calc(100% - 32px);padding:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);font-weight:500;font-size:14px;color:var(--ink2)}
+  .linkrow .ch{margin-left:auto;color:var(--faint)}
+  </style>
+  <section class="scr" id="tabMark">
+    <div class="scroll">
+      <div class="today">
+        <div class="r1"><span class="d" id="markDate">—</span><span class="badge" id="markPill">—</span><span class="clk" id="clockLine">—</span></div>
+      </div>
+
+      <div class="punchcard">
+        <div class="ring" id="ring"><div class="inner" id="ringInner"><div><svg class="i"><use href="#i-cam"/></svg><div>Punch selfie</div></div></div></div>
+        <div class="worked" id="workedVal">0h 00m</div>
+        <div class="wlbl" id="workedLbl">Not punched in yet</div>
+        <div class="splits">
+          <div><div class="k">Punch in</div><div class="v na" id="inVal">—</div></div>
+          <div><div class="k">Punch out</div><div class="v na" id="outVal">—</div></div>
+          <div><div class="k">Shift</div><div class="v" id="shiftVal">—</div></div>
+        </div>
+      </div>
+
+      <div class="pwrap">
+        <input type="file" accept="image/*" capture="user" id="selfieInput" hidden>
+        <button class="btn" id="btnPunch"><svg class="i"><use href="#i-finger"/></svg><span id="punchTxt">Punch In</span></button>
+        <div class="pmeta">Selfie and location are captured with every punch</div>
+      </div>
+
+      <div class="sec" id="tlWrap"></div>
+      <div style="height:20px"></div>
+    </div>
+  </section>
+
+  <!-- ---------- LEAVES ---------- -->
+  <style>
+  .pghd{padding:18px 16px 12px}
+  .pghd h2{font-size:19px}
+  .pghd p{margin:3px 0 0;color:var(--muted);font-size:13px}
+  .seg{display:flex;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:3px;margin:0 16px 16px}
+  .seg button{flex:1;padding:8px;border-radius:7px;font-weight:500;font-size:13.5px;color:var(--muted)}
+  .seg button.sel{background:var(--ac);color:#fff;font-weight:600}
+  .bal{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:0 16px 18px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .bal div{background:var(--card);padding:13px 12px}
+  .bal .n{font-size:20px;font-weight:600;letter-spacing:-.02em}
+  .bal .l{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .bal .u{font-size:10.5px;color:var(--faint);margin-top:5px}
+  .lsec{margin:0 16px}
+  .lrow{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:10px}
+  .lrow .r1{display:flex;align-items:center;gap:8px}
+  .lrow .ty{font-weight:600;font-size:14px}
+  .lrow .dt{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .lrow .rs{font-size:12.5px;color:var(--ink2);margin-top:9px;padding-top:9px;border-top:1px solid var(--line2)}
+  .pill2{margin-left:auto;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--warn-l);color:var(--warn)}
+  .pill2.ok{background:var(--ok-l);color:var(--ok)}.pill2.no{background:var(--bad-l);color:var(--bad)}
+  .fab{position:absolute;right:16px;bottom:82px;background:var(--ac);color:#fff;font-weight:600;font-size:13.5px;padding:13px 18px;border-radius:26px;box-shadow:0 6px 18px -4px rgba(13,107,79,.5);z-index:6;display:flex;align-items:center;gap:7px}
+  </style>
+  <section class="scr" id="tabLeaves">
+    <div class="scroll">
+      <div class="pghd"><h2>Leaves</h2><p>Balance, requests and history.</p></div>
+      <div class="seg"><button class="sel" data-ltab="req">Requests</button><button data-ltab="his">History</button></div>
+      <div class="bal" id="bals"></div>
+      <div class="lsec"><div class="lbl" style="margin-bottom:10px" id="lListTitle">Pending requests</div><div id="lList"></div></div>
+      <div style="height:110px"></div>
+    </div>
+    <button class="fab" id="btnReqLeave"><svg class="i"><use href="#i-plus"/></svg>Request leave</button>
+  </section>
+
+  <!-- ---------- PROFILE ---------- -->
+  <style>
+  .pcard{margin:0 16px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;display:flex;gap:14px;align-items:center}
+  .ava{width:52px;height:52px;border-radius:50%;background:var(--ac-l);color:var(--ac);font-size:19px;font-weight:600;display:grid;place-items:center;flex:0 0 auto;overflow:hidden}
+  .ava img{width:100%;height:100%;object-fit:cover}
+  .pcard .nm{font-size:15px;font-weight:600;line-height:1.3}
+  .pcard .rl{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .pcard .cd{font-size:11px;color:var(--faint);margin-top:4px;letter-spacing:.04em}
+  .qstat{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:0 16px 18px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .qstat div{background:var(--card);padding:12px 6px;text-align:center}
+  .qstat .n{font-size:17px;font-weight:600}
+  .qstat .l{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .tiles{margin:0 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+  .tile{display:flex;align-items:center;gap:13px;width:100%;padding:14px 15px;border-bottom:1px solid var(--line2);text-align:left}
+  .tile:last-child{border-bottom:0}
+  .tile:active{background:var(--soft)}
+  .tile .ic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto}
+  .tile .lb{flex:1;font-size:14px;font-weight:500}
+  .tile .new{font-size:9.5px;font-weight:700;color:var(--bad);background:var(--bad-l);padding:2px 6px;border-radius:4px;letter-spacing:.05em}
+  .tile .ch{color:var(--faint)}
+  </style>
+  <section class="scr" id="tabProfile">
+    <div class="scroll">
+      <div class="pghd"><h2>Profile</h2><p>Your details and tools.</p></div>
+      <div class="pcard">
+        <div class="ava"><span id="bigAvaTxt">D</span></div>
+        <div><div class="nm" id="pName">—</div><div class="rl" id="pRole">—</div><div class="cd" id="pCode">—</div></div>
+      </div>
+      <div class="lbl" style="margin:0 16px 8px">This month</div>
+      <div class="qstat" id="qstat"></div>
+      <div class="tiles" id="tileGrid"></div>
+      <div style="padding:16px"><button class="btn line" id="btnLogout" onclick="Session.clear();location.href='index.html'"><svg class="i"><use href="#i-out"/></svg>Log out</button></div>
+    </div>
+  </section>
+
+  <nav class="nav">
+    <button data-tab="tabMark" class="sel"><svg class="i"><use href="#i-finger"/></svg><span>Attendance</span></button>
+    <button data-tab="tabLeaves"><svg class="i"><use href="#i-sun"/></svg><span>Leaves</span></button>
+    <button data-tab="tabProfile"><svg class="i"><use href="#i-user"/></svg><span>Profile</span></button>
+  </nav>
+</div>
+
+<!-- ================= PAGES ================= -->
+<style>
+.page{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:30}
+.page.on{display:flex;animation:sl .18s ease}
+@keyframes sl{from{transform:translateX(12px);opacity:.5}to{transform:none;opacity:1}}
+.phd{background:var(--card);display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.phd .bk{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto}
+.phd .bk:active{background:var(--soft)}
+.phd .ti{font-weight:600;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phd .act{display:flex;align-items:center;gap:6px;border:1px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:500;padding:8px 11px;border-radius:8px}
+.grp{margin:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line2);width:100%;text-align:left}
+.grp .row:last-child{border-bottom:0}
+.row:active{background:var(--soft)}
+.row .ri{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--soft);color:var(--ink2);flex:0 0 auto}
+.row .rl{flex:1;font-weight:500;font-size:14px}
+.row .rv{color:var(--muted);font-size:12.5px}
+.row .ch{color:var(--faint)}
+.kv{display:flex;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line2)}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted);font-size:12.5px;width:46%;flex:0 0 auto}
+.kv .v{font-size:13.5px;font-weight:500;flex:1;text-align:right}
+.note{color:var(--muted);font-size:12px;padding:0 18px;margin:12px 0;line-height:1.6}
+.listcard{margin:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:15px}
+.listcard h3{font-size:14.5px}
+.listcard .d{color:var(--faint);font-size:11.5px;margin:3px 0 8px}
+.listcard p{margin:0;font-size:13.5px;color:var(--ink2);line-height:1.6}
+</style>
+
+<!-- Attendance -->
+<style>
+.monthbar{display:flex;align-items:center;padding:14px 16px 10px}
+.monthbar .sel{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:500;font-size:13px;display:flex;gap:7px;align-items:center}
+.sums{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;margin:0 16px 14px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sums div{background:var(--card);padding:11px 3px;text-align:center}
+.sums .nv{font-size:16px;font-weight:600}
+.sums .lb{font-size:9.5px;color:var(--muted);margin-top:2px}
+.calcard{margin:0 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 12px 16px}
+.dow,.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow div{text-align:center;color:var(--faint);font-size:11px;font-weight:600;padding:2px 0 8px}
+.cells button{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:13px;background:var(--soft);color:var(--faint);position:relative}
+.cells button.P{background:var(--ok-l);color:var(--ok);font-weight:600}
+.cells button.A{background:var(--bad-l);color:var(--bad);font-weight:600}
+.cells button.H{background:var(--warn-l);color:var(--warn);font-weight:600}
+.cells button.L{background:var(--vio-l);color:var(--vio);font-weight:600}
+.cells button.F{opacity:.4}
+.cells button.td{box-shadow:inset 0 0 0 1.5px var(--ac)}
+.cells button .mk{position:absolute;bottom:4px;left:0;right:0;font-size:7px;font-weight:700;letter-spacing:.05em;color:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:14px 18px 0}
+.legend span{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+</style>
+<section class="page" id="pgAtt">
+  <div class="phd"><button class="bk" data-close><svg class="i"><use href="#i-back"/></svg></button><div class="ti">Attendance</div></div>
+  <div class="scroll">
+    <div class="monthbar"><span class="lbl" id="attWho">—</span><button class="sel" id="btnMonth"><svg class="i"><use href="#i-cal"/></svg><span id="monthLbl"></span><svg class="i"><use href="#i-down"/></svg></button></div>
+    <div class="sums" id="sumRow"></div>
+    <div class="calcard">
+      <div class="dow"><div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div></div>
+      <div class="cells" id="calCells"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--ok)"></i>Present</span><span><i style="background:var(--bad)"></i>Absent</span>
+      <span><i style="background:var(--warn)"></i>Half day</span><span><i style="background:var(--vio)"></i>Leave</span>
+      <span><i style="background:var(--faint)"></i>Week off</span>
+    </div>
+    <div class="note">Tap a day to see punch times, photos, location and notes.</div>
+    <div style="height:16px"></div>
+  </div>
+</section>
+
+<!-- Day -->
+<style>
+.dayhd{background:var(--card);border-bottom:1px solid var(--line);padding:16px}
+.dayhd .d{font-size:17px;font-weight:600}
+.dayhd .s{font-size:12.5px;color:var(--muted);margin-top:3px}
+.chipwrap{padding:16px 16px 0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip{border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-size:11.5px;font-weight:500;background:var(--card);color:var(--faint)}
+.chip.sel{font-weight:600}
+.chip.sel.P{background:var(--ok-l);color:var(--ok);border-color:transparent}
+.chip.sel.A{background:var(--bad-l);color:var(--bad);border-color:transparent}
+.chip.sel.H{background:var(--warn-l);color:var(--warn);border-color:transparent}
+.chip.sel.W,.chip.sel.HO{background:var(--soft);color:var(--ink2);border-color:transparent}
+.chip.lv.sel{background:var(--vio-l);color:var(--vio);border-color:transparent}
+#dayNote{width:calc(100% - 32px);margin:9px 16px 0;min-height:88px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);outline:none;resize:vertical}
+#dayNote:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-l)}
+</style>
+<section class="page" id="pgDay">
+  <div class="phd"><button class="bk" data-close><svg class="i"><use href="#i-back"/></svg></button><div class="ti" id="dayWho">—</div></div>
+  <div class="scroll">
+    <div class="dayhd"><div class="d" id="dayTitle">—</div><div class="s" id="daySub">—</div></div>
+    <div class="chipwrap"><div class="lbl">Day status</div><div class="chips" id="dayStatus"></div></div>
+    <div class="chipwrap"><div class="lbl">Leave</div><div class="chips" id="dayLeave"></div></div>
+    <div class="chipwrap"><div class="lbl">Punches</div></div>
+    <div style="padding:9px 16px 0"><div class="plist" id="dayPunches"></div></div>
+    <div class="chipwrap"><div class="lbl">Note</div></div>
+    <textarea id="dayNote" placeholder="Add a note for this day"></textarea>
+    <div class="note">Status and leave type are set by the admin and shown here read-only.</div>
+    <div style="height:16px"></div>
+  </div>
+</section>
+
+<!-- Profile detail -->
+<section class="page" id="pgProfile">
+  <div class="phd"><button class="bk" data-close><svg class="i"><use href="#i-back"/></svg></button><div class="ti">My profile</div><button class="act" id="btnBio"><svg class="i"><use href="#i-doc"/></svg>Biodata</button></div>
+  <div class="scroll">
+    <div style="padding:16px 0 0"><div class="pcard">
+      <div class="ava"><span id="prAvaTxt">D</span></div>
+      <div><div class="nm" id="prName">—</div><div class="rl" id="prPhone">—</div><div class="cd" id="prDesg">—</div></div>
+    </div></div>
+    <div class="grp" id="prGroups" style="margin-top:0"></div>
+    <div style="height:16px"></div>
+  </div>
+</section>
+
+<!-- Generic list -->
+<section class="page" id="pgList">
+  <div class="phd"><button class="bk" data-close><svg class="i"><use href="#i-back"/></svg></button><div class="ti" id="listTitle">—</div></div>
+  <div class="scroll" id="listBody"></div>
+</section>
+
+<!-- ================= SHEETS ================= -->
+<style>
+.scrim{position:absolute;inset:0;background:rgba(10,16,20,.45);display:none;z-index:40;align-items:flex-end}
+.scrim.on{display:flex}
+.sheet{background:var(--card);width:100%;border-radius:16px 16px 0 0;padding:14px 16px max(16px,env(safe-area-inset-bottom));max-height:88%;overflow-y:auto;animation:up .2s ease}
+@keyframes up{from{transform:translateY(18px)}to{transform:none}}
+.sheet .hdl{width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 16px}
+.sheet h3{font-size:16px;margin-bottom:3px}
+.sheet p.sh{margin:0 0 16px;color:var(--muted);font-size:12.5px}
+.opt{display:flex;align-items:center;gap:11px;padding:13px 13px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;font-size:14px;font-weight:500}
+.opt i.rd{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--line);flex:0 0 auto;display:grid;place-items:center}
+.opt.sel{border-color:var(--ac);background:var(--ac-l);color:var(--ac)}
+.opt.sel i.rd{border-color:var(--ac)}
+.opt.sel i.rd::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--ac)}
+.opt .v{margin-left:auto;font-weight:400;color:var(--muted);font-size:13px}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:8px;font-size:13px;font-weight:500;z-index:60;opacity:0;transition:opacity .18s;pointer-events:none;max-width:86%;text-align:center}
+.toast.on{opacity:1}
+</style>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+</div><!-- /phone -->
+
+<script src="js/api.js"></script>
+<script>
+/* ===================== BOOT (session + shared database) ===================== */
+var SESS = Session.require();
+var ME = SESS ? DB.staff(SESS.id) : null;
+if (SESS && !ME) { Session.clear(); location.href = "index.html"; }
+
+var HOLIDAYS=[["26 Jan 2027","Republic Day"],["04 Mar 2027","Holi"],["14 Apr 2027","Dr. Ambedkar Jayanti"],["15 Aug 2027","Independence Day"],["02 Oct 2027","Gandhi Jayanti"],["19 Oct 2027","Diwali — Laxmi Pujan"],["25 Dec 2027","Christmas"]];
+var ANNOUNCE=[
+ {d:"28 Dec 2026",t:"Year-end stock count",b:"All godown staff to report at 9:00 AM on 31 December for the closing stock count. Back office timing unchanged."},
+ {d:"22 Dec 2026",t:"Punch-out discipline",b:"Please punch out before leaving the premises. Missed punch-outs will be marked as half day from January."},
+ {d:"15 Dec 2026",t:"Salary credit",b:"December salary will be credited on 1 January."}];
+
+var S={user:null,days:{},leaves:[],alarms:{in:null,out:null},notes:{},lastSelfie:null,cal:{y:0,m:0},ltab:"req"};
+var APREF="ibaadat_att_prefs_";
+
+function save(){ DB.save(); }
+function mins(t){ return t2m(t); }
+function refreshLeaves(){ S.leaves = DB.load().leaves.filter(function(l){return l.emp===ME.id}); }
+function loadPrefs(){ try{ var o=JSON.parse(localStorage.getItem(APREF+ME.id)||"{}"); S.alarms=o.alarms||{in:null,out:null}; }catch(e){} }
+function savePrefs(){ try{ localStorage.setItem(APREF+ME.id,JSON.stringify({alarms:S.alarms})); }catch(e){} }
+
+if (ME) {
+  S.user = { code: ME.id, name: ME.name, desg: ME.desg, dept: ME.dept, phone: ME.phone, doj: ME.doj,
+    sin: ME.sin || CONFIG.SHIFT.in, sout: ME.sout || CONFIG.SHIFT.out, perm: ME.role === "admin" ? "Admin" : "Employee",
+    bank: ME.bank || { Bank: "—", Branch: "—", "Account no.": "—", IFSC: "—" },
+    personal: ME.personal || { "Date of birth": "—", Gender: "—", "Blood group": "—", Address: "—", "Emergency contact": "—" } };
+  S.days = DB.att(ME.id);
+  S.notes = {};
+  Object.keys(S.days).forEach(function(k){ if (S.days[k].note) S.notes[k] = S.days[k].note; });
+  var t = new Date(); S.cal = { y: t.getFullYear(), m: t.getMonth() };
+  loadPrefs(); refreshLeaves();
+}
+/* ===================== NAV ===================== */
+function go(id){["tabMark","tabLeaves","tabProfile"].forEach(function(t){$(t).classList.toggle("on",t===id)});
+ document.querySelectorAll(".nav button").forEach(function(b){b.classList.toggle("sel",b.dataset.tab===id)})}
+document.querySelectorAll(".nav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.tab)})});
+function openPage(i){$(i).classList.add("on")}
+document.addEventListener("click",function(e){var c=e.target.closest("[data-close]");if(c)c.closest(".page").classList.remove("on")});
+function sheet(h){$("sheet").innerHTML='<div class="hdl"></div>'+h;$("scrim").classList.add("on")}
+function closeSheet(){$("scrim").classList.remove("on")}
+$("scrim").addEventListener("click",function(e){if(e.target===$("scrim"))closeSheet()});
+function renderAll(){refreshLeaves();renderMark();renderLeaves();renderProfile()}
+
+/* ===================== ATTENDANCE TAB ===================== */
+function todayRec(){var tk=todayKey();return S.days[tk]||(S.days[tk]={status:"",punches:[]})}
+function renderMark(){
+ var u=S.user;if(!u)return;
+ var day=todayRec(),t=new Date();
+ $("heroName").textContent=u.name;$("heroRole").textContent=u.desg+" · "+u.code;
+ $("markDate").textContent=t.getDate()+" "+MON[t.getMonth()]+" "+t.getFullYear();
+ var pIn=day.punches.filter(function(p){return p.k==="In"})[0],
+     pOut=day.punches.filter(function(p){return p.k==="Out"}).slice(-1)[0];
+ var pill=$("markPill");
+ if(pOut){pill.className="badge p";pill.textContent="Day complete"}
+ else if(pIn){pill.className="badge "+(day.late?"w":"p");pill.textContent=day.late?"Present · Late":"Present"}
+ else{pill.className="badge";pill.textContent="Not marked"}
+ $("inVal").textContent=pIn?pIn.t:"—";$("inVal").className="v"+(pIn?"":" na");
+ $("outVal").textContent=pOut?pOut.t:"—";$("outVal").className="v"+(pOut?"":" na");
+ $("shiftVal").textContent=to12(u.sin).replace(" ","")+"–"+to12(u.sout).replace(" ","");
+ $("shiftVal").style.fontSize="12.5px";
+ var btn=$("btnPunch"),txt=$("punchTxt");
+ if(!pIn){txt.textContent="Punch In";btn.className="btn";btn.disabled=false}
+ else if(!pOut){txt.textContent="Punch Out";btn.className="btn red";btn.disabled=false}
+ else{txt.textContent="Completed for today";btn.className="btn soft";btn.disabled=true}
+ var img=S.lastSelfie||(day.punches.length?day.punches[day.punches.length-1].img:null);
+ $("ringInner").innerHTML=img?'<img src="'+img+'">':'<div>'+ic("cam")+'<div>'+(pIn?"Punch out selfie":"Punch selfie")+'</div></div>';
+ $("tlWrap").innerHTML=day.punches.length?'<div class="hd"><span class="lbl">Today\u2019s punches</span></div><div class="plist">'+day.punches.map(punchRow).join("")+'</div>':"";
+ tick();
+}
+function punchRow(p){
+ return '<div class="prow">'+(p.img?'<img src="'+p.img+'">':'<div class="ph">'+ic(p.k==="In"?"pin":"flag")+'</div>')+
+  '<div style="flex:1;min-width:0"><div class="t">'+p.t+'</div><div class="a">'+esc(p.loc)+'</div></div>'+
+  '<div class="tg'+(p.k==="Out"?" o":"")+'">'+p.k.toUpperCase()+'</div></div>';
+}
+function tick(){
+ if(!S.user||!$("app").classList.contains("on"))return;
+ var now=new Date(),day=todayRec();
+ $("clockLine").textContent=DOWN[now.getDay()]+", "+hhmm(now);
+ var pIn=day.punches.filter(function(p){return p.k==="In"})[0],
+     pOut=day.punches.filter(function(p){return p.k==="Out"}).slice(-1)[0],worked=0,lbl="Not punched in yet";
+ if(pIn){
+  var end=pOut?mins(pOut.t):now.getHours()*60+now.getMinutes();
+  worked=Math.max(0,end-mins(pIn.t));
+  lbl=pOut?"Total hours today":"Working since "+pIn.t;
+ }
+ var full=(mins(to12(S.user.sout))-mins(to12(S.user.sin)))||540;
+ $("workedVal").textContent=Math.floor(worked/60)+"h "+pad(worked%60)+"m";
+ $("workedLbl").textContent=lbl;
+ $("ring").style.setProperty("--pct",Math.min(100,Math.round(worked/full*100))+"%");
+}
+setInterval(tick,30000);
+$("btnPunch").addEventListener("click",function(){$("selfieInput").click()});
+$("selfieInput").addEventListener("change",function(e){
+ var f=e.target.files&&e.target.files[0];if(!f)return;
+ var r=new FileReader();
+ r.onload=function(){S.lastSelfie=r.result;getLoc(function(l){doPunch(r.result,l)})};
+ r.readAsDataURL(f);e.target.value="";
+});
+function getLoc(cb){
+ var done=false,fin=function(t){if(done)return;done=true;cb(t)};
+ try{
+  if(!navigator.geolocation)return fin("Sion, Mumbai, Maharashtra 400037, India");
+  navigator.geolocation.getCurrentPosition(function(p){fin(p.coords.latitude.toFixed(5)+", "+p.coords.longitude.toFixed(5))},
+   function(){fin("Sion, Mumbai, Maharashtra 400037, India")},{timeout:5000});
+  setTimeout(function(){fin("Sion, Mumbai, Maharashtra 400037, India")},5500);
+ }catch(err){fin("Sion, Mumbai, Maharashtra 400037, India")}
+}
+function doPunch(img,loc){
+ var day=todayRec(),hasIn=day.punches.some(function(p){return p.k==="In"}),now=new Date(),kind=hasIn?"Out":"In";
+ if(kind==="In"){
+  var l=S.user.sin.split(":"),late=(now.getHours()*60+now.getMinutes())>(+l[0]*60 + +l[1]);
+  day.late=late;day.status="P";
+  toast(late?"Punched in "+hhmm(now)+" — marked late":"Punched in at "+hhmm(now));
+ }else toast("Punched out at "+hhmm(now));
+ day.punches.push({k:kind,t:hhmm(now),loc:loc,img:img});
+ save(); Sync.push("punch",{emp:ME.id,date:todayKey(),punch:{k:kind,t:hhmm(now),loc:loc},late:!!day.late});
+ renderMark();renderProfile();
+}
+
+/* ===================== LEAVES ===================== */
+var LEAVE_TYPES=["Privilege Leave","Sick Leave","Casual Leave","Unpaid Leave","Half Day Leave"];
+var QUOTA={"Privilege Leave":12,"Sick Leave":6,"Casual Leave":6};
+function span(a,b){return Math.round((new Date(b)-new Date(a))/864e5)+1}
+function renderLeaves(){
+ var used={};S.leaves.forEach(function(l){if(l.status==="Approved")used[l.type]=(used[l.type]||0)+span(l.from,l.to)});
+ $("bals").innerHTML=Object.keys(QUOTA).map(function(t){
+  return '<div><div class="n">'+(QUOTA[t]-(used[t]||0))+'</div><div class="l">'+t.replace(" Leave","")+'</div><div class="u">'+(used[t]||0)+' of '+QUOTA[t]+' used</div></div>'}).join("");
+ var list=S.leaves.filter(S.ltab==="req"?function(l){return l.status==="Pending"}:function(){return true}).slice().reverse();
+ $("lListTitle").textContent=S.ltab==="req"?"Pending requests":"Leave history";
+ $("bals").style.display=S.ltab==="req"?"grid":"none";
+ $("lList").innerHTML=list.length?list.map(function(l){
+  var c=l.status==="Approved"?"ok":(l.status==="Rejected"?"no":""),n=span(l.from,l.to);
+  return '<div class="lrow"><div class="r1"><span class="ty">'+esc(l.type)+'</span><span class="pill2 '+c+'">'+l.status+'</span></div>'+
+   '<div class="dt">'+fmtShort(l.from)+(l.to!==l.from?" – "+fmtShort(l.to):"")+' · '+n+' day'+(n>1?"s":"")+'</div>'+
+   (l.reason?'<div class="rs">'+esc(l.reason)+'</div>':'')+'</div>'}).join(""):'<div class="empty">Nothing here yet</div>';
+}
+document.querySelectorAll("[data-ltab]").forEach(function(b){b.addEventListener("click",function(){
+ S.ltab=b.dataset.ltab;document.querySelectorAll("[data-ltab]").forEach(function(x){x.classList.toggle("sel",x===b)});renderLeaves()})});
+$("btnReqLeave").addEventListener("click",leaveForm);
+function leaveForm(){
+ var t=new Date(),d=key(t.getFullYear(),t.getMonth(),t.getDate());
+ sheet('<h3>Request leave</h3><p class="sh">Sent to the admin dashboard for approval.</p>'+
+  '<div class="fld"><label>Leave type</label><select id="lf-type">'+LEAVE_TYPES.map(function(x){return '<option>'+x+'</option>'}).join("")+'</select></div>'+
+  '<div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>From</label><input type="date" id="lf-from" value="'+d+'"></div>'+
+  '<div class="fld" style="flex:1"><label>To</label><input type="date" id="lf-to" value="'+d+'"></div></div>'+
+  '<div class="fld"><label>Reason</label><textarea id="lf-reason" rows="3" placeholder="Reason for leave"></textarea></div>'+
+  '<button class="btn" id="lf-send">Submit request</button>');
+ $("lf-send").addEventListener("click",function(){
+  var f=$("lf-from").value,to=$("lf-to").value;
+  if(!f||!to||new Date(to)<new Date(f)){toast("Check the From / To dates");return}
+  var _lv={id:Date.now(),emp:ME.id,type:$("lf-type").value,from:f,to:to,reason:$("lf-reason").value.trim(),status:"Pending",on:fmtShort(todayKey())};
+  DB.load().leaves.push(_lv); DB.save(); Sync.push("leave",_lv); refreshLeaves();
+  save();closeSheet();S.ltab="req";
+  document.querySelectorAll("[data-ltab]").forEach(function(x){x.classList.toggle("sel",x.dataset.ltab==="req")});
+  renderLeaves();go("tabLeaves");toast("Leave request sent for approval");
+ });
+}
+
+/* ===================== PROFILE ===================== */
+var TILES=[
+ {i:"user",bg:"var(--ac-l)",c:"var(--ac)",lb:"My profile",fn:openProfileDetail},
+ {i:"cal",bg:"var(--info-l)",c:"var(--info)",lb:"View attendance",fn:openAtt},
+ {i:"mega",bg:"var(--warn-l)",c:"var(--warn)",lb:"Announcements",fn:openAnnounce},
+ {i:"clock",bg:"var(--vio-l)",c:"var(--vio)",lb:"Punch alarms",fn:alarmSheet},
+ {i:"sun",bg:"var(--ok-l)",c:"var(--ok)",lb:"Request leave",fn:function(){go("tabLeaves");leaveForm()}}];
+function monthStats(){
+ var y=S.cal.y,m=S.cal.m,c={P:0,A:0,H:0,L:0,W:0,LATE:0};
+ Object.keys(S.days).forEach(function(k){var p=parts(k);if(p[0]!==y||p[1]!==m)return;
+  var r=S.days[k];if(r.punches&&r.punches.length){c.P++;if(r.late)c.LATE++}else if(r.status)c[r.status]=(c[r.status]||0)+1});
+ var td=new Date(),last=(y===td.getFullYear()&&m===td.getMonth())?td.getDate():new Date(y,m+1,0).getDate();
+ for(var d=1;d<=last;d++)if(!S.days[key(y,m,d)])c.A++;
+ return c;
+}
+function renderProfile(){
+ var u=S.user;if(!u)return;
+ $("bigAvaTxt").textContent=u.name[0];$("pName").textContent=u.name;$("pRole").textContent=u.desg+" · "+u.dept;$("pCode").textContent=u.code;
+ var c=monthStats();
+ $("qstat").innerHTML=[["Present",c.P],["Absent",c.A],["Late",c.LATE],["Leave",(c.L||0)+(c.H||0)]]
+  .map(function(s){return '<div><div class="n">'+s[1]+'</div><div class="l">'+s[0]+'</div></div>'}).join("");
+ $("tileGrid").innerHTML=TILES.map(function(t,i){
+  return '<button class="tile" data-tile="'+i+'"><span class="ic" style="background:'+t.bg+';color:'+t.c+'">'+ic(t.i)+'</span>'+
+   '<span class="lb">'+t.lb+'</span>'+(t.n?'<span class="new">NEW</span>':'')+ic("chev","ch")+'</button>'}).join("");
+ document.querySelectorAll("[data-tile]").forEach(function(b){b.addEventListener("click",function(){TILES[+b.dataset.tile].fn()})});
+}
+function rowHtml(i,lb,v,g){return '<button class="row" data-go="'+g+'"><span class="ri">'+ic(i)+'</span><span class="rl">'+lb+'</span><span class="rv">'+esc(v)+'</span>'+ic("chev","ch")+'</button>'}
+function openProfileDetail(){
+ var u=S.user;
+ $("prAvaTxt").textContent=u.name[0];$("prName").textContent=u.name;$("prPhone").textContent=u.phone;$("prDesg").textContent=u.desg+" · "+u.code;
+ $("prGroups").innerHTML=[rowHtml("id","Personal details","","personal"),rowHtml("case","Current employment","","employ"),
+  rowHtml("note","Custom details","","custom"),rowHtml("finger","Attendance details","","attd"),
+  rowHtml("bank","Bank details","","bank"),rowHtml("key","User permission",u.perm,"perm")].join("");
+ $("prGroups").querySelectorAll("[data-go]").forEach(function(r){r.addEventListener("click",function(){prSub(r.dataset.go)})});
+ openPage("pgProfile");
+}
+function listPage(t,h){$("listTitle").textContent=t;$("listBody").innerHTML=h;openPage("pgList")}
+function kvs(o){return '<div class="grp">'+Object.keys(o).map(function(k){return '<div class="kv"><div class="k">'+esc(k)+'</div><div class="v">'+esc(o[k])+'</div></div>'}).join("")+'</div>'}
+function prSub(w){
+ var u=S.user;
+ if(w==="personal")return listPage("Personal details",kvs(u.personal));
+ if(w==="employ")return listPage("Current employment",kvs({"Employee code":u.code,Designation:u.desg,Department:u.dept,"Date of joining":u.doj,Shift:to12(u.sin)+" – "+to12(u.sout),"Reporting to":"Kanik Sir (Manager - Admin)"}));
+ if(w==="custom")return listPage("Custom details",kvs({Division:"Back Office",Area:"Office 13","Weekly off":"Sunday"}));
+ if(w==="bank")return listPage("Bank details",kvs(u.bank)+'<div class="note">Bank details are view-only for staff. Changes are made by the admin.</div>');
+ if(w==="perm")return listPage("User permission",kvs({Role:u.perm,"Mark own attendance":"Yes","View other staff":"No","Approve leaves":"No"}));
+ if(w==="attd")openAtt();
+}
+function openAnnounce(){
+ listPage("Announcements",ANNOUNCE.map(function(a){
+  return '<div class="listcard"><h3>'+esc(a.t)+'</h3><div class="d">'+a.d+'</div><p>'+esc(a.b)+'</p></div>'}).join(""));
+ $("bellDot").classList.remove("on");
+}
+function openHolidays(){listPage("Holiday list",'<div class="grp">'+HOLIDAYS.map(function(h){
+ return '<div class="row"><span class="ri">'+ic("flag")+'</span><span class="rl">'+h[1]+'</span><span class="rv">'+h[0]+'</span></div>'}).join("")+'</div>')}
+function openDocs(){listPage("My documents",'<div class="grp">'+["Appointment letter","Aadhaar (uploaded)","PAN (uploaded)","Salary slip — Nov 2026","Salary slip — Oct 2026"]
+ .map(function(d){return '<button class="row"><span class="ri">'+ic("doc")+'</span><span class="rl">'+d+'</span>'+ic("chev","ch")+'</button>'}).join("")+'</div>'+
+ '<div class="note">Documents are uploaded by the admin. Staff can view and download them.</div>')}
+function openNotes(){
+ var ks=Object.keys(S.notes).sort().reverse();
+ listPage("Notes",ks.length?ks.map(function(k){return '<div class="listcard"><h3>'+fmtLong(k)+'</h3><p style="margin-top:6px">'+esc(S.notes[k])+'</p></div>'}).join(""):'<div class="empty">No notes yet</div>');
+}
+function reimbForm(){
+ sheet('<h3>Request reimbursement</h3><p class="sh">Attach the bill photo. Sent to admin for approval.</p>'+
+  '<div class="fld"><label>Type</label><select id="rb-type"><option>Travel</option><option>Food</option><option>Courier</option><option>Market visit</option><option>Other</option></select></div>'+
+  '<div style="display:flex;gap:10px"><div class="fld" style="flex:1"><label>Amount (₹)</label><input id="rb-amt" inputmode="decimal" placeholder="0"></div>'+
+  '<div class="fld" style="flex:1"><label>Date</label><input type="date" id="rb-dt"></div></div>'+
+  '<div class="fld"><label>Remark</label><textarea id="rb-rm" rows="2"></textarea></div>'+
+  '<div class="fld"><label>Bill photo</label><input type="file" accept="image/*" capture="environment" id="rb-img"></div>'+
+  '<button class="btn" id="rb-send">Submit</button>');
+ $("rb-send").addEventListener("click",function(){closeSheet();toast("Reimbursement request sent")});
+}
+function alarmSheet(){
+ sheet('<h3>Punch alarms</h3><p class="sh">Reminders to punch in and punch out.</p>'+
+  '<div class="opt" data-al="in"><i class="rd"></i>Punch in alarm<span class="v">'+(S.alarms.in?to12(S.alarms.in):"Not set")+'</span></div>'+
+  '<div class="opt" data-al="out"><i class="rd"></i>Punch out alarm<span class="v">'+(S.alarms.out?to12(S.alarms.out):"Not set")+'</span></div>'+
+  '<div class="fld" style="margin-top:14px"><label>Time</label><input type="time" id="al-time"></div>'+
+  '<button class="btn" id="al-save" disabled>Select an alarm above</button>');
+ var which=null;
+ $("sheet").querySelectorAll("[data-al]").forEach(function(r){r.addEventListener("click",function(){
+  which=r.dataset.al;$("sheet").querySelectorAll("[data-al]").forEach(function(x){x.classList.toggle("sel",x===r)});
+  $("al-save").disabled=false;$("al-save").textContent="Save "+(which==="in"?"punch in":"punch out")+" alarm"})});
+ $("al-save").addEventListener("click",function(){
+  if(!which||!$("al-time").value)return;
+  S.alarms[which]=$("al-time").value;savePrefs();closeSheet();
+  toast((which==="in"?"Punch in":"Punch out")+" alarm set for "+to12(S.alarms[which]));
+ });
+}
+
+/* ===================== CALENDAR ===================== */
+function openAtt(){$("attWho").textContent=S.user.name;renderCal();openPage("pgAtt")}
+function renderCal(){
+ var y=S.cal.y,m=S.cal.m,last=new Date(y,m+1,0).getDate(),first=new Date(y,m,1).getDay(),today=new Date(),tk=todayKey();
+ $("monthLbl").textContent=MON[m].slice(0,3)+" "+y;
+ var c={P:0,A:0,H:0,L:0,W:0},cells="";
+ for(var i=0;i<first;i++)cells+='<button class="F" disabled></button>';
+ for(var d=1;d<=last;d++){
+  var k=key(y,m,d),rec=S.days[k],dt=new Date(y,m,d),cls,mk="";
+  if(dt>today)cls="F";
+  else if(rec&&rec.punches&&rec.punches.length){cls="P";c.P++;if(rec.late)mk="LATE"}
+  else if(rec&&rec.status){cls=rec.status;c[rec.status]=(c[rec.status]||0)+1}
+  else{cls="A";c.A++}
+  cells+='<button class="'+cls+(k===tk?" td":"")+'" data-day="'+k+'"'+(cls==="F"?" disabled":"")+'>'+d+(mk?'<span class="mk">'+mk+'</span>':'')+'</button>';
+ }
+ $("calCells").innerHTML=cells;
+ $("calCells").querySelectorAll("[data-day]").forEach(function(b){b.addEventListener("click",function(){openDay(b.dataset.day)})});
+ $("sumRow").innerHTML=[["Present",c.P],["Absent",c.A],["Half day",c.H||0],["Leave",c.L||0],["Week off",c.W||0]]
+  .map(function(s){return '<div><div class="nv">'+s[1]+'</div><div class="lb">'+s[0]+'</div></div>'}).join("");
+ renderProfile();
+}
+$("btnMonth").addEventListener("click",function(){
+ var opts=[[2026,11],[2026,10],[2026,9]],pick=S.cal.y+"-"+S.cal.m;
+ sheet('<h3>Select month</h3><p class="sh">Attendance is kept month by month.</p>'+
+  opts.map(function(o){var s=(o[0]===S.cal.y&&o[1]===S.cal.m)?" sel":"";return '<div class="opt'+s+'" data-m="'+o[0]+"-"+o[1]+'"><i class="rd"></i>'+MON[o[1]]+' '+o[0]+'</div>'}).join("")+
+  '<button class="btn" id="mo-ok" style="margin-top:12px">Confirm</button>');
+ $("sheet").querySelectorAll("[data-m]").forEach(function(r){r.addEventListener("click",function(){
+  pick=r.dataset.m;$("sheet").querySelectorAll("[data-m]").forEach(function(x){x.classList.toggle("sel",x===r)})})});
+ $("mo-ok").addEventListener("click",function(){var p=pick.split("-");S.cal.y=+p[0];S.cal.m=+p[1];closeSheet();renderCal()});
+});
+
+/* ===================== DAY ===================== */
+var curDay=null;
+function openDay(k){
+ curDay=k;
+ var rec=S.days[k]||{status:"",punches:[]},p=parts(k),dt=new Date(p[0],p[1],p[2]);
+ $("dayWho").textContent=S.user.name;$("dayTitle").textContent=fmtLong(k);
+ var st=rec.punches.length?"P":(rec.status||"A");
+ var pIn=rec.punches.filter(function(x){return x.k==="In"})[0],pOut=rec.punches.filter(function(x){return x.k==="Out"}).slice(-1)[0];
+ var w=(pIn&&pOut)?mins(pOut.t)-mins(pIn.t):0;
+ $("daySub").textContent=DOWN[dt.getDay()]+(w?" · "+Math.floor(w/60)+"h "+pad(w%60)+"m worked":"")+(rec.late?" · late":"");
+ $("dayStatus").innerHTML=[["Absent","A"],["Half day","H"],["Present","P"],["Week off","W"],["Holiday","HO"]]
+  .map(function(c){return '<span class="chip '+c[1]+(st===c[1]?" sel":"")+'">'+c[0]+'</span>'}).join("");
+ $("dayLeave").innerHTML=[["Paid leave","L"],["Half day leave","HL"],["Unpaid leave","UL"]]
+  .map(function(l){return '<span class="chip lv'+(rec.leave===l[1]?" sel":"")+'">'+l[0]+'</span>'}).join("");
+ $("dayPunches").innerHTML=rec.punches.length?rec.punches.map(punchRow).join(""):'<div class="empty">No punches on this day</div>';
+ $("dayNote").value=S.notes[k]||"";
+ openPage("pgDay");
+}
+$("dayNote").addEventListener("change",function(){
+ if(!curDay)return;var v=$("dayNote").value.trim();
+ if(v)S.notes[curDay]=v;else delete S.notes[curDay];
+ DB.rec(ME.id,curDay).note=v; save(); Sync.push("note",{emp:ME.id,date:curDay,note:v}); toast("Note saved");
+});
+
+/* ===================== APP BAR ===================== */
+$("btnBell").addEventListener("click",openAnnounce);
+$("btnMore").addEventListener("click",function(){
+ sheet('<h3>More</h3><p class="sh">Ibaadat Attendance · staff build v1.0</p>'+
+  '<button class="opt" id="m1" style="width:100%">'+ic("refresh")+'Refresh data</button>'+
+  '<button class="opt" id="m2" style="width:100%">'+ic("phone")+'Help / support<span class="v">+91 91414 10202</span></button>'+
+  '<button class="opt" id="m3" style="width:100%">'+ic("info")+'About this app</button>');
+ $("m1").addEventListener("click",function(){closeSheet();renderAll();toast("Refreshed")});
+ $("m2").addEventListener("click",function(){closeSheet();toast("Office support: +91 91414 10202")});
+ $("m3").addEventListener("click",function(){closeSheet();toast("Built in-house for Ibaadat Enterprises LLP")});
+});
+$("btnBio").addEventListener("click",function(){toast("Biodata PDF is generated by the admin side")});
+
+/* ===================== START ===================== */
+if (ME) {
+  renderAll(); go("tabMark"); PWA.init();
+  Sync.run().then(function(ok){ if(ok){ S.days=DB.att(ME.id); renderAll(); } });
+  setInterval(function(){ Sync.run().then(function(ok){ if(ok){ S.days=DB.att(ME.id); renderAll(); } }); }, 120000);
+}
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

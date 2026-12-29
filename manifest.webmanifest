@@ -1,0 +1,20 @@
+{
+  "name": "Ibaadat Attendance",
+  "short_name": "Attendance",
+  "description": "Staff attendance for Ibaadat Enterprises LLP — punch in and out with selfie and location, leaves, and the admin dashboard.",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6b4f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Punch in / out", "url": "staff.html" },
+    { "name": "Admin dashboard", "url": "admin.html" }
+  ]
+}

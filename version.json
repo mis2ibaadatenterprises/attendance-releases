@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
+  "notes": "First release — staff punch in/out with selfie and location, leaves, admin dashboard, reports.",
+  "released": "2026-12-29"
+}
