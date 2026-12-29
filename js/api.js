@@ -22,7 +22,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.0.1"
+  VERSION: "1.0.2"
 };
 
 /* ---------------- session ---------------- */
@@ -297,39 +297,93 @@ var Geo = {
   }
 };
 
-/* ---------------- PWA: service worker + update check ---------------- */
+/* ---------------- PWA: install, update, force refresh ---------------- */
 var PWA = {
+  reg: null,
+  reloading: false,
+
   init: function () {
+    var self = this;
     try {
       if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
-        navigator.serviceWorker.register("sw.js").catch(function () {});
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+          self.reg = reg;
+          reg.update();
+          setInterval(function () { try { reg.update(); } catch (e) {} }, 10 * 60 * 1000);
+          reg.addEventListener("updatefound", function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", function () {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) self.banner();
+            });
+          });
+        }).catch(function () {});
+        /* a new worker took over -> reload once so the new code is running */
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (self.reloading) return;
+          self.reloading = true;
+          location.reload();
+        });
       }
     } catch (e) {}
+
     this.checkUpdate();
-    var self = this;
-    window.addEventListener("online", function () { Sync.run(); });
-    setInterval(function () { self.checkUpdate(); }, 30 * 60 * 1000);
+    /* check whenever the app is brought back to the front, and every 5 minutes */
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) { self.checkUpdate(); if (self.reg) { try { self.reg.update(); } catch (e) {} } Sync.run(); }
+    });
+    setInterval(function () { self.checkUpdate(); }, 5 * 60 * 1000);
+    window.addEventListener("online", function () { Sync.run(); self.checkUpdate(); });
   },
-  /* version.json in the releases repo drives "new version available" */
+
+  /* version.json on the server vs the version this code was built with */
   checkUpdate: function () {
+    var self = this;
+    if (!navigator.onLine) return Promise.resolve(false);
+    return fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (v) {
+        if (v && v.version && v.version !== CONFIG.VERSION) { self.banner(v.version); return true; }
+        return false;
+      }).catch(function () { return false; });
+  },
+
+  banner: function (ver) {
+    if (document.getElementById("updBar")) return;
+    var b = document.createElement("div");
+    b.className = "updbar"; b.id = "updBar";
+    b.innerHTML = '<span>New version' + (ver ? " " + esc(ver) : "") + ' available.</span><button id="updNow">Update now</button>';
+    document.body.appendChild(b);
+    document.getElementById("updNow").addEventListener("click", function () { PWA.apply(); });
+  },
+
+  /* hard refresh: tell the waiting worker to take over, wipe caches, reload */
+  apply: function () {
+    var bar = document.getElementById("updBar");
+    if (bar) bar.innerHTML = "<span>Updating…</span>";
+    var finish = function () { PWA.reloading = true; location.replace(location.pathname + "?v=" + Date.now()); };
     try {
-      fetch("version.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (v) {
-        if (v && v.version && v.version !== CONFIG.VERSION) {
-          var b = document.createElement("div");
-          b.className = "updbar";
-          b.innerHTML = '<span>Version ' + esc(v.version) + ' is available.</span><button id="updNow">Update now</button>';
-          document.body.appendChild(b);
-          document.getElementById("updNow").addEventListener("click", function () {
-            if ("serviceWorker" in navigator) {
-              navigator.serviceWorker.getRegistrations().then(function (rs) {
-                rs.forEach(function (r) { r.unregister(); });
-                if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
-                setTimeout(function () { location.reload(true); }, 300);
-              });
-            } else location.reload(true);
-          });
-        }
-      }).catch(function () {});
-    } catch (e) {}
+      var jobs = [];
+      if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+      if ("serviceWorker" in navigator) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) {
+            if (r.waiting) r.waiting.postMessage("skip-waiting");
+            return r.unregister();
+          }));
+        }));
+      }
+      Promise.all(jobs).then(finish, finish);
+      setTimeout(finish, 2500);
+    } catch (e) { finish(); }
+  },
+
+  /* "Check for updates" from the app menu */
+  manual: function () {
+    toast("Checking for updates…");
+    this.checkUpdate().then(function (found) {
+      if (found) return;
+      toast("You are on the latest version (" + CONFIG.VERSION + ")");
+    });
   }
 };

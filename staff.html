@@ -722,8 +722,10 @@ $("btnMore").addEventListener("click",function(){
  sheet('<h3>More</h3><p class="sh">Ibaadat Attendance · staff build v1.0</p>'+
   '<button class="opt" id="m1" style="width:100%">'+ic("refresh")+'Refresh data</button>'+
   '<button class="opt" id="m2" style="width:100%">'+ic("phone")+'Help / support<span class="v">+91 91414 10202</span></button>'+
+  '<button class="opt" id="m4" style="width:100%">'+ic("refresh")+'Check for updates<span class="v">v'+CONFIG.VERSION+'</span></button>'+
   '<button class="opt" id="m3" style="width:100%">'+ic("info")+'About this app</button>');
- $("m1").addEventListener("click",function(){closeSheet();renderAll();toast("Refreshed")});
+ $("m4").addEventListener("click",function(){closeSheet();PWA.manual()});
+ $("m1").addEventListener("click",function(){closeSheet();Sync.run().then(function(ok){if(ok){S.days=DB.att(ME.id)}renderAll();toast("Refreshed")});PWA.checkUpdate()});
  $("m2").addEventListener("click",function(){closeSheet();toast("Office support: +91 91414 10202")});
  $("m3").addEventListener("click",function(){closeSheet();toast("Built in-house for Ibaadat Enterprises LLP")});
 });

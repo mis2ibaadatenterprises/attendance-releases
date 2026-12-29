@@ -502,7 +502,7 @@ $("btnInvite").addEventListener("click",function(){
   '<div style="display:flex;gap:10px;margin-top:14px"><a class="btn line" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(msg)+'">WhatsApp</a>'+
   '<a class="btn line" style="flex:1" href="mailto:?subject=Attendance%20app%20invite&body='+encodeURIComponent(msg)+'">Email</a>'+
   '<button class="btn line" style="flex:1" id="inv-copymsg">Copy message</button></div>'+
-  '<p style="color:var(--faint);font-size:11.5px;margin:14px 0 0">Company code: <b id="ccode">—</b> — staff can also type this code in the app instead of using the link.</p>',
+  '<p style="color:var(--faint);font-size:11.5px;margin:14px 0 0">Company code: <b>'+CONFIG.COMPANY_CODE+'</b> — staff can also type this code in the app instead of using the link.</p>',
   '<button class="btn" data-mclose>Done</button>');
  $("inv-copy").addEventListener("click",function(){cp(link,"Link copied")});
  $("inv-copymsg").addEventListener("click",function(){cp(msg,"Message copied")});
@@ -803,6 +803,10 @@ $("btnRepCopy").addEventListener("click",function(){
 /* ===================== BOOT ===================== */
 bind();fillRep();renderTeam();renderLeaves();PWA.init();
 $("ccode").textContent=CONFIG.COMPANY_CODE;
+$("verNum").textContent=CONFIG.VERSION;
+$("verFoot").addEventListener("click",function(){PWA.manual()});
+$("verNum").textContent=CONFIG.VERSION;
+$("verFoot").addEventListener("click",function(){PWA.manual()});
 document.querySelector(".topbar .me").textContent=ini(SESS?SESS.name:"Admin");
 document.querySelector(".topbar .me").style.cursor="pointer";
 document.querySelector(".topbar .me").title="Log out";

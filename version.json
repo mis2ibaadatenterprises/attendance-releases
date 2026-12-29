@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Punch location now recorded as a full written address (reverse geocoded), with coordinates kept for checking.",
+  "notes": "Apps now update themselves: network-first service worker, update check on every open and every 5 minutes, and a Check for updates button.",
   "released": "2026-12-29"
 }

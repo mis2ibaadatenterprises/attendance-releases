@@ -1,13 +1,10 @@
 /* Ibaadat Attendance — service worker
-   App shell is cached so the app opens offline; version.json and the
-   Apps Script backend always go to the network first.
-   Bump CACHE on every release (the build workflow does this for you). */
-var CACHE = "ibaadat-att-v1.0.1";
-var SHELL = [
-  "./", "index.html", "staff.html", "admin.html",
-  "css/app.css", "js/api.js", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png"
-];
+   Network-first for the app itself, so a new version is picked up as soon as
+   the phone is online. Cache is only the offline fallback. */
+var VERSION = "1.0.2";
+var CACHE = "ibaadat-att-v" + VERSION;
+var SHELL = ["./","index.html","staff.html","admin.html","css/app.css","js/api.js",
+             "manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"];
 
 self.addEventListener("install", function (e) {
   self.skipWaiting();
@@ -20,23 +17,41 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+self.addEventListener("message", function (e) {
+  if (e.data === "skip-waiting") self.skipWaiting();
+  if (e.data === "flush") caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+});
+
+function isAppFile(u) { return /\.(html|js|css|webmanifest|json)$/.test(u.pathname) || u.pathname.slice(-1) === "/"; }
+
 self.addEventListener("fetch", function (e) {
-  var url = e.request.url;
-  if (e.request.method !== "GET") return;                    // posts to the backend: straight through
-  if (url.indexOf("version.json") > -1 || url.indexOf("script.google.com") > -1) {
-    e.respondWith(fetch(e.request).catch(function () { return caches.match(e.request); }));
+  if (e.request.method !== "GET") return;
+  var url; try { url = new URL(e.request.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
+
+  if (e.request.mode === "navigate" || isAppFile(url)) {
+    e.respondWith(new Promise(function (resolve) {
+      var settled = false, done = function (r) { if (!settled && r) { settled = true; resolve(r); } };
+      var timer = setTimeout(function () { caches.match(e.request).then(done); }, 6000);
+      fetch(e.request, { cache: "no-store" }).then(function (res) {
+        clearTimeout(timer);
+        if (res && res.status === 200) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
+        done(res);
+      }).catch(function () {
+        clearTimeout(timer);
+        caches.match(e.request).then(function (hit) {
+          if (hit) return done(hit);
+          caches.match("index.html").then(function (h) { done(h || Response.error()); });
+        });
+      });
+    }));
     return;
   }
-  e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      var net = fetch(e.request).then(function (res) {
-        if (res && res.status === 200 && res.type === "basic") {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        }
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
-    })
-  );
+
+  e.respondWith(caches.match(e.request).then(function (hit) {
+    return hit || fetch(e.request).then(function (res) {
+      if (res && res.status === 200) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
+      return res;
+    });
+  }));
 });
