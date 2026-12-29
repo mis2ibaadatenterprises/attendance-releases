@@ -37,7 +37,7 @@ h1{font-size:22px;margin:6px 0 4px}
   <button class="btn line block" id="install">Install this app</button>
 
   <div class="foot">
-    <b>Demo:</b> E01 / 1234 (admin) · E05 / 1234 (staff)<br>
+    Logins are issued by the office and kept in the attendance Google Sheet.<br>
     Company code <b id="cc">—</b> · v<span id="ver">—</span> · support <span id="sup">—</span>
   </div>
 </div>
@@ -57,12 +57,47 @@ PWA.init();
 var s = Session.get();
 if (s) location.href = s.role === "admin" ? "admin.html" : "staff.html";
 
+function setBusy(b, label) {
+  var g = document.getElementById("go");
+  g.disabled = b; g.textContent = label || (b ? "Checking…" : "Sign in");
+}
 function signIn() {
   var u = document.getElementById("u").value.trim(), p = document.getElementById("p").value.trim();
-  var rec = DB.byPhone(u);
-  if (!rec || String(rec.pass) !== p || rec.active === false) { document.getElementById("err").style.display = "block"; return; }
-  Session.set({ id: rec.id, name: rec.name, role: rec.role || "staff" });
-  location.href = (rec.role === "admin") ? "admin.html" : "staff.html";
+  var err = document.getElementById("err");
+  if (!u || !p) { err.textContent = "Enter your code and password."; err.style.display = "block"; return; }
+  err.style.display = "none"; setBusy(true);
+  Auth.login(u, p).then(function (res) {
+    setBusy(false);
+    if (!res.ok) { err.textContent = res.message || "Wrong code or password."; err.style.display = "block"; return; }
+    if (res.user.forceChange) return askNewPassword(res.user, p);
+    finish(res.user);
+  });
+}
+function finish(user) {
+  Session.set({ id: user.id, name: user.name, role: user.role || "staff" });
+  location.href = (user.role === "admin") ? "admin.html" : "staff.html";
+}
+/* the office ticked forceChange in the sheet, or reset this login */
+function askNewPassword(user, oldPass) {
+  document.querySelector(".wrap").innerHTML =
+    '<div class="mark">IE</div><div class="co">Set a new password</div>' +
+    '<h1>' + esc(user.name) + '</h1>' +
+    '<p class="tag">The office has reset your login. Choose a password only you know.</p>' +
+    '<div class="fld"><label>New password</label><input id="n1" type="password" autocomplete="new-password"></div>' +
+    '<div class="fld"><label>Repeat new password</label><input id="n2" type="password" autocomplete="new-password"></div>' +
+    '<div class="err" id="err2"></div><button class="btn block" id="save">Save and continue</button>';
+  document.getElementById("save").addEventListener("click", function () {
+    var a = document.getElementById("n1").value.trim(), b = document.getElementById("n2").value.trim(),
+        e = document.getElementById("err2");
+    if (a.length < 4) { e.textContent = "Use at least 4 characters."; e.style.display = "block"; return; }
+    if (a !== b) { e.textContent = "The two passwords do not match."; e.style.display = "block"; return; }
+    this.disabled = true; this.textContent = "Saving…";
+    Auth.setPassword(user.id, oldPass, a).then(function (r) {
+      if (!r.ok) { e.textContent = r.message; e.style.display = "block";
+        document.getElementById("save").disabled = false; document.getElementById("save").textContent = "Save and continue"; return; }
+      finish(user);
+    });
+  });
 }
 document.getElementById("go").addEventListener("click", signIn);
 document.getElementById("p").addEventListener("keydown", function (e) { if (e.key === "Enter") signIn(); });

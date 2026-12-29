@@ -59,6 +59,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15.5 12v2.5"/></symbol>
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></symbol>
 </defs></svg>
 
@@ -158,6 +159,7 @@ tbody tr:hover{background:var(--soft)}
    <div class="grp">People</div>
    <a data-v="team" class="sel"><svg class="i"><use href="#i-team"/></svg>My Team</a>
    <a data-v="leaves"><svg class="i"><use href="#i-leaf"/></svg>Leave Requests<span class="ct" id="sideCt">0</span></a>
+   <a data-v="logins"><svg class="i"><use href="#i-key"/></svg>Logins</a>
    <div class="grp">Attendance</div>
    <a data-v="live"><svg class="i"><use href="#i-live"/></svg>Live Attendance</a>
    <a data-v="daily"><svg class="i"><use href="#i-cal"/></svg>Daily Attendance</a>
@@ -237,6 +239,17 @@ tbody tr:hover{background:var(--soft)}
    </div>
    <div class="chipbar"><button class="cbtn sel" data-lt="Pending">Pending</button><button class="cbtn" data-lt="History">History</button></div>
    <div id="lvList"></div>
+  </section>
+
+  <!-- ============ LOGINS ============ -->
+  <section class="view" id="v-logins">
+   <div class="vhd">
+    <h2>Logins</h2><p>Codes and passwords live in the attendance Google Sheet, on the <b>Logins</b> tab. Edit them there or reset from here — either way it applies at the next sign-in.</p>
+    <div class="sp"></div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="lgQ" placeholder="Search staff"></div>
+    <button class="btn line" id="btnSheet"><svg class="i"><use href="#i-rep"/></svg>Open the sheet</button>
+   </div>
+   <div class="tblwrap"><table id="lgTbl"></table></div>
   </section>
 
   <!-- ============ REPORTS ============ -->
@@ -426,7 +439,7 @@ function emp(id){return S.staff.filter(function(s){return s.id===id})[0]||{name:
 function rec(id,k){var a=S.att[id]||(S.att[id]={});return a[k]||(a[k]={status:"",punches:[]})}
 
 /* ===================== NAV ===================== */
-var TITLES={team:"My Team",live:"Live Attendance",daily:"Daily Attendance",dash:"Attendance Dashboard",leaves:"Leave Requests",reports:"Reports"};
+var TITLES={team:"My Team",logins:"Logins",live:"Live Attendance",daily:"Daily Attendance",dash:"Attendance Dashboard",leaves:"Leave Requests",reports:"Reports"};
 function go(v){
  S.view=v;
  document.querySelectorAll(".view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+v)});
@@ -435,7 +448,7 @@ function go(v){
  $("vTitle").textContent=TITLES[v];
  $("side").classList.remove("open");$("scrim2").classList.remove("on");
  if(v==="team")renderTeam();if(v==="live")renderLive();if(v==="daily")renderDaily();
- if(v==="dash")renderDash();if(v==="leaves")renderLeaves();
+ if(v==="dash")renderDash();if(v==="leaves")renderLeaves();if(v==="logins")renderLogins();
  window.scrollTo(0,0);
 }
 document.querySelectorAll("#side a,.bnav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.v)})});
@@ -669,6 +682,44 @@ function decide(id,st){
 document.querySelectorAll("[data-lt]").forEach(function(b){b.addEventListener("click",function(){
  S.ltab=b.dataset.lt;document.querySelectorAll("[data-lt]").forEach(function(x){x.classList.toggle("sel",x===b)});renderLeaves()})});
 $("lvType").addEventListener("change",renderLeaves);
+
+/* ===================== LOGINS ===================== */
+function renderLogins(){
+ var q=($("lgQ").value||"").toLowerCase();
+ var rows=(S.all||S.staff).filter(function(s){return !q||(s.name+" "+s.id+" "+s.phone).toLowerCase().indexOf(q)>-1});
+ $("lgTbl").innerHTML='<thead><tr><th>Staff</th><th>Login code</th><th>Mobile</th><th>Password</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>'+
+  rows.map(function(s){
+   return '<tr><td><div class="who"><div class="av">'+ini(s.name)+'</div><div class="nm">'+esc(s.name)+'</div></div></td>'+
+    '<td><b>'+s.id+'</b></td><td>'+esc(s.phone)+'</td>'+
+    '<td><span class="pw" data-pw="'+s.id+'" style="cursor:pointer;letter-spacing:.14em">••••</span></td>'+
+    '<td><span class="bdg '+(s.role==="admin"?"lv":"")+'">'+(s.role==="admin"?"Admin":"Staff")+'</span></td>'+
+    '<td><span class="bdg '+(s.active===false?"no":"in")+'">'+(s.active===false?"Blocked":"Active")+'</span></td>'+
+    '<td style="text-align:right"><button class="btn sm line" data-rs="'+s.id+'">Reset password</button> '+
+    '<button class="btn sm line" data-ac="'+s.id+'">'+(s.active===false?"Unblock":"Block")+'</button></td></tr>'}).join("")+'</tbody>';
+ $("lgTbl").querySelectorAll("[data-pw]").forEach(function(b){b.addEventListener("click",function(){
+  var st=DB.staff(b.dataset.pw); b.textContent=b.textContent==="••••"?(st?st.pass:"—"):"••••"})});
+ $("lgTbl").querySelectorAll("[data-rs]").forEach(function(b){b.addEventListener("click",function(){resetForm(b.dataset.rs)})});
+ $("lgTbl").querySelectorAll("[data-ac]").forEach(function(b){b.addEventListener("click",function(){
+  var st=DB.staff(b.dataset.ac); if(!st)return;
+  Auth.setActive(st.id, st.active===false); bind(); renderLogins();
+  toast(st.name+(st.active===false?" blocked":" unblocked"))})});
+}
+function resetForm(id){
+ var st=DB.staff(id); if(!st)return;
+ modal("Reset password — "+st.name,
+  '<p style="color:var(--muted);font-size:13px;margin:0 0 14px">The staff member will be asked to set their own password the next time they sign in.</p>'+
+  '<div class="fld"><label>New password</label><input id="rs-p" value="1234"></div>',
+  '<button class="btn line" data-mclose>Cancel</button><button class="btn" id="rs-ok">Reset</button>');
+ $("rs-ok").addEventListener("click",function(){
+  var np=$("rs-p").value.trim()||"1234";
+  Auth.reset(id,np); bind(); closeModal(); renderLogins();
+  toast(st.name+" reset to "+np);
+ });
+}
+$("btnSheet").addEventListener("click",function(){
+ if(CONFIG.SHEET_URL){window.open(CONFIG.SHEET_URL,"_blank")}else{toast("Add the sheet link to CONFIG.SHEET_URL")}
+});
+$("lgQ").addEventListener("input",renderLogins);
 
 /* ===================== EDIT DRAWER ===================== */
 function openDrawer(id,dk){

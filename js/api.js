@@ -13,6 +13,8 @@ var CONFIG = {
   /* Paste the Apps Script Web App /exec URL here after deploying apps-script/Code.gs.
      Leave empty to run on local demo data only. */
   API_URL: "",
+  /* link to the attendance Google Sheet, for the Open the sheet button */
+  SHEET_URL: "",
   /* Install / update page served by the releases repo */
   RELEASES: "https://mis2ibaadatenterprises.github.io/attendance-releases/",
   SHIFT: { in: "09:45", out: "19:00" },
@@ -22,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.0.2"
+  VERSION: "1.0.3"
 };
 
 /* ---------------- session ---------------- */
@@ -236,6 +238,67 @@ function statsFor(id, y, m) {
   }
   return c;
 }
+
+/* ---------------- login (Google Sheet is the master) ---------------- */
+var Auth = {
+  /* Checks the Logins tab live when online, falls back to the last synced
+     copy when the phone has no signal. A password changed in the sheet
+     works at the very next sign-in. */
+  login: function (user, pass) {
+    var device = (navigator.userAgent || "").slice(0, 90);
+    if (CONFIG.API_URL && navigator.onLine) {
+      return fetch(CONFIG.API_URL, {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "login", code: CONFIG.COMPANY_CODE, user: user, pass: pass, device: device })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res && res.ok) {
+          if (res.data) { var q = DB.load().queue || []; DB.data = res.data; DB.data.queue = q; DB.save(); }
+          return { ok: true, user: res.user };
+        }
+        if (res && res.error === "blocked") return { ok: false, message: res.message || "This login is switched off." };
+        if (res && (res.error === "bad password" || res.error === "not found")) return { ok: false, message: "Wrong code or password." };
+        return Auth.offline(user, pass);
+      }).catch(function () { return Auth.offline(user, pass); });
+    }
+    return Promise.resolve(Auth.offline(user, pass));
+  },
+
+  offline: function (user, pass) {
+    var rec = DB.byPhone(user);
+    if (!rec || rec.active === false) return { ok: false, message: "Wrong code or password." };
+    if (String(rec.pass) !== String(pass)) return { ok: false, message: "Wrong code or password." };
+    return { ok: true, user: { id: rec.id, name: rec.name, role: rec.role || "staff", forceChange: !!rec.forceChange }, offline: true };
+  },
+
+  /* staff changes their own password — written straight to the sheet */
+  setPassword: function (user, oldPass, newPass) {
+    if (!newPass || newPass.length < 4) return Promise.resolve({ ok: false, message: "Use at least 4 characters." });
+    var local = function () {
+      var rec = DB.staff(user);
+      if (rec) { rec.pass = newPass; rec.forceChange = false; DB.save(); }
+    };
+    if (!CONFIG.API_URL || !navigator.onLine) { local(); return Promise.resolve({ ok: true, offline: true }); }
+    return fetch(CONFIG.API_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "setpass", code: CONFIG.COMPANY_CODE, user: user, oldPass: oldPass, newPass: newPass })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res && res.ok) { local(); return { ok: true }; }
+      return { ok: false, message: res && res.error === "bad password" ? "Current password is wrong." : "Could not change the password." };
+    }).catch(function () { local(); return { ok: true, offline: true }; });
+  },
+
+  /* admin reset from the dashboard */
+  reset: function (user, newPass) {
+    var rec = DB.staff(user);
+    if (rec) { rec.pass = newPass; rec.forceChange = true; DB.save(); }
+    Sync.push("reset-password", { user: user, newPass: newPass, force: true });
+  },
+  setActive: function (user, active) {
+    var rec = DB.staff(user);
+    if (rec) { rec.active = active; DB.save(); }
+    Sync.push("login-active", { user: user, active: active });
+  }
+};
 
 /* ---------------- location: coordinates + full written address ---------------- */
 var Geo = {
