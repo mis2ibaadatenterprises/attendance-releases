@@ -606,7 +606,7 @@ function setLoc(t,wait){ var e=$("locTxt"); if(e){ e.textContent=t; $("locLine")
 function getLoc(cb){
  setLoc("Getting location…",true);
  Geo.stamp(function(step){ setLoc(step,true); }).then(function(st){
-  setLoc(st.text + (st.acc?" · ±"+st.acc+" m":""),false);
+  setLoc((st.place?st.place+" — ":"")+st.text + (st.acc?" · ±"+st.acc+" m":""),false);
   cb(st);
  });
 }

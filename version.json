@@ -1,6 +1,6 @@
 {
-  "version": "1.4.3",
+  "version": "1.5.0",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Punch times display correctly in the admin views; Live Attendance refreshes as soon as data arrives.",
+  "notes": "Punches at a known company location are recorded with your own address wording from the Places tab, instead of the map lookup's guess.",
   "released": "2026-12-29"
 }

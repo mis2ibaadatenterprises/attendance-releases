@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.4.3"
+  VERSION: "1.5.0"
 };
 
 /* ---------------- session ---------------- */
@@ -293,7 +293,24 @@ var Geo = {
     });
   },
 
-  /* coordinates -> "A/2, Nilgiri, Wadala Truck Terminal, Sion, Mumbai, Maharashtra 400037, India" */
+  /* metres between two points */
+  dist: function (a, b, c, d) {
+    var R = 6371000, p = Math.PI / 180;
+    var x = (c - a) * p, y = (d - b) * p;
+    var h = Math.sin(x/2)*Math.sin(x/2) + Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)*Math.sin(y/2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  },
+  /* a company location from the Places tab, if the punch is inside its radius */
+  place: function (lat, lon) {
+    var list = (DB.load().places) || [], best = null;
+    list.forEach(function (p) {
+      var d = Geo.dist(lat, lon, p.lat, p.lon);
+      if (d <= (p.radius || 150) && (!best || d < best.d)) best = { p: p, d: Math.round(d) };
+    });
+    return best;
+  },
+
+  /* coordinates -> a written address */
   reverse: function (lat, lon) {
     if (CONFIG.GEOCODE === "google" && CONFIG.GOOGLE_MAPS_KEY) {
       return fetch("https://maps.googleapis.com/maps/api/geocode/json?latlng=" + lat + "," + lon +
@@ -330,6 +347,11 @@ var Geo = {
     if (onStep) onStep("Getting location…");
     return Geo.fix().then(function (f) {
       if (!f) return { text: "Location not available", lat: null, lon: null, acc: 0 };
+      var known = Geo.place(f.lat, f.lon);
+      if (known) {
+        if (onStep) onStep(known.p.name);
+        return { text: known.p.address || known.p.name, place: known.p.name, lat: f.lat, lon: f.lon, acc: f.acc };
+      }
       if (onStep) onStep("Finding address…");
       return Geo.reverse(f.lat, f.lon).then(function (addr) {
         return { text: addr || (f.lat.toFixed(5) + ", " + f.lon.toFixed(5)), lat: f.lat, lon: f.lon, acc: f.acc };
