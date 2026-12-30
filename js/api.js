@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.7.1"
+  VERSION: "1.8.0"
 };
 
 /* ---------------- session ---------------- */
@@ -461,6 +461,58 @@ var Geo = {
         return { text: addr || (f.lat.toFixed(5) + ", " + f.lon.toFixed(5)), lat: f.lat, lon: f.lon, acc: f.acc };
       });
     });
+  }
+};
+
+/* ---------------- punch photos ----------------
+   Selfies live in a private Drive folder, so the browser cannot load them
+   directly. The backend hands them over, and only to someone signed in. */
+var Photos = {
+  cache: {},
+  key: function (emp, date, k) { return emp + "|" + date + "|" + k; },
+
+  get: function (emp, date, k) {
+    var id = this.key(emp, date, k), self = this;
+    if (this.cache[id] !== undefined) return Promise.resolve(this.cache[id]);
+    if (!CONFIG.API_URL || !Session.token()) return Promise.resolve(null);
+    return fetch(CONFIG.API_URL + "?action=photo&code=" + encodeURIComponent(CONFIG.COMPANY_CODE) +
+                 "&token=" + encodeURIComponent(Session.token()) +
+                 "&emp=" + encodeURIComponent(emp) + "&date=" + encodeURIComponent(date) + "&k=" + encodeURIComponent(k))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var url = (j && j.ok && j.b64) ? ("data:" + (j.mime || "image/jpeg") + ";base64," + j.b64) : null;
+        self.cache[id] = url;
+        return url;
+      }).catch(function () { return null; });
+  },
+
+  /* fill every <img data-photo="emp|date|In"> on the page */
+  load: function (root) {
+    (root || document).querySelectorAll("[data-photo]").forEach(function (el) {
+      if (el.dataset.loaded) return;
+      el.dataset.loaded = "1";
+      var p = el.dataset.photo.split("|");
+      Photos.get(p[0], p[1], p[2]).then(function (url) {
+        if (!url) return;
+        el.innerHTML = '<img src="' + url + '" alt="punch selfie">';
+        el.classList.add("has");
+        el.addEventListener("click", function () { Photos.big(url); });
+      });
+    });
+  },
+
+  big: function (url) {
+    var w = document.getElementById("photoBig");
+    if (!w) {
+      w = document.createElement("div");
+      w.id = "photoBig";
+      w.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(5,10,8,.92);display:none;align-items:center;justify-content:center;padding:18px";
+      w.innerHTML = '<img style="max-width:100%;max-height:100%;border-radius:12px">';
+      w.addEventListener("click", function () { w.style.display = "none"; });
+      document.body.appendChild(w);
+    }
+    w.querySelector("img").src = url;
+    w.style.display = "flex";
   }
 };
 

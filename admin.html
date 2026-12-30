@@ -122,6 +122,9 @@ td{padding:11px 14px;border-bottom:1px solid var(--line2);white-space:nowrap}
 tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--soft)}
 .who{display:flex;align-items:center;gap:10px;min-width:0}
+.thumb{width:30px;height:30px;border-radius:7px;background:var(--soft);display:inline-block;overflow:hidden;flex:0 0 auto}
+.thumb.has{cursor:zoom-in;box-shadow:inset 0 0 0 1px var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .av{width:30px;height:30px;border-radius:50%;background:var(--ac-l);color:var(--ac);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
 .who .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .who .sub{font-size:11px;color:var(--faint)}
@@ -335,7 +338,9 @@ tbody tr:hover{background:var(--soft)}
 .chip.sel.W,.chip.sel.HO{background:var(--soft);color:var(--ink2);border-color:transparent;font-weight:600}
 .chip.sel.LV{background:var(--vio-l);color:var(--vio);border-color:transparent;font-weight:600}
 .prow{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--line2);align-items:center}
-.prow .ph{width:34px;height:34px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+.prow .ph{width:42px;height:42px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--muted);flex:0 0 auto;overflow:hidden;position:relative}
+.prow .ph.has{cursor:zoom-in;box-shadow:inset 0 0 0 1px var(--line)}
+.prow .ph img{width:100%;height:100%;object-fit:cover}
 .prow .t{font-weight:600;font-size:13.5px}
 .prow .a{font-size:11px;color:var(--faint);line-height:1.4;margin-top:1px}
 .prow .rm{margin-left:auto;color:var(--faint)}
@@ -555,9 +560,10 @@ function renderLive(){
    return '<tr><td><div class="who"><div class="av">'+ini(x.s.name)+'</div><div><div class="nm">'+esc(x.s.name)+'</div><div class="sub">'+esc(x.s.desg)+'</div></div></div></td>'+
    '<td style="white-space:normal;max-width:380px;color:var(--muted);font-size:12px">'+esc(x.st.loc||"—")+'</td>'+
    '<td><span class="bdg '+x.st.cls+'">'+x.st.k+'</span>'+(x.st.late?' <span class="bdg late">Late</span>':'')+'</td>'+
-   '<td>'+(x.st.t||"—")+'</td>'+
+   '<td><div style="display:flex;align-items:center;gap:8px">'+(x.st.t?'<span class="thumb" data-photo="'+x.s.id+'|'+todayKey()+'|'+(x.st.k==="Out"?"Out":"In")+'"></span>':'')+(x.st.t||"—")+'</div></td>'+
    '<td style="text-align:right"><button class="btn sm line" data-edit="'+x.s.id+'">'+ic("edit")+'Edit</button></td></tr>'}).join("")
    :'<tr><td colspan="5"><div class="empty">Nobody in this list</div></td></tr>')+'</tbody>';
+ Photos.load($("liveTbl"));
  $("liveTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit,todayKey())})});
 }
 $("liveQ").addEventListener("input",renderLive);
@@ -574,11 +580,13 @@ function renderDaily(){
        w=(pIn&&pOut)?t2m(pOut.t)-t2m(pIn.t):0,
        st=r.punches.length?"P":(r.status||"A");
    return '<tr><td><div class="who"><div class="av">'+ini(s.name)+'</div><div class="nm">'+esc(s.name)+'</div></div></td>'+
-    '<td>'+(pIn?pIn.t:"—")+(r.late?' <span class="bdg late">Late</span>':'')+'</td><td>'+(pOut?pOut.t:"—")+'</td>'+
+    '<td><div style="display:flex;align-items:center;gap:8px">'+(pIn?'<span class="thumb" data-photo="'+s.id+'|'+k+'|In"></span>':'')+(pIn?pIn.t:"—")+(r.late?' <span class="bdg late">Late</span>':'')+'</div></td>'+
+    '<td><div style="display:flex;align-items:center;gap:8px">'+(pOut?'<span class="thumb" data-photo="'+s.id+'|'+k+'|Out"></span>':'')+(pOut?pOut.t:"—")+'</div></td>'+
     '<td>'+(w?Math.floor(w/60)+"h "+pad(w%60)+"m":"—")+'</td>'+
     '<td><span class="bdg '+({P:"in",A:"no",H:"late",L:"lv",W:""}[st]||"")+'">'+({P:"Present",A:"Absent",H:"Half day",L:"Leave",W:"Week off"}[st]||st)+'</span></td>'+
     '<td><button class="btn sm line" data-mk="'+s.id+'|P">P</button> <button class="btn sm line" data-mk="'+s.id+'|A">A</button> <button class="btn sm line" data-mk="'+s.id+'|H">H</button></td>'+
     '<td style="text-align:right"><button class="btn sm line" data-edit="'+s.id+'">'+ic("edit")+'Edit</button></td></tr>'}).join("")+'</tbody>';
+ Photos.load($("dailyTbl"));
  $("dailyTbl").querySelectorAll("[data-mk]").forEach(function(b){b.addEventListener("click",function(){
   var p=b.dataset.mk.split("|"),r=rec(p[0],k);r.status=p[1];if(p[1]!=="P")r.punches=[];save();renderDaily();toast("Marked")})});
  $("dailyTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit,k)})});
@@ -633,9 +641,11 @@ function renderDash(){
     '<td>'+esc(s.phone)+'</td><td>'+s.id+'</td><td>'+esc(s.desg)+'</td>'+
     '<td><b>'+c.P+'</b></td><td>'+c.A+'</td><td>'+c.H+'</td><td>'+(c.LATE?'<span class="bdg late">'+c.LATE+'</span>':0)+'</td><td>'+c.L+'</td>'+
     '<td>'+Math.floor(c.MIN/60)+'h</td>'+
-    '<td>'+(pIn?pIn.t:'<span style="color:var(--faint)">—</span>')+'</td><td>'+(pOut?pOut.t:'<span style="color:var(--faint)">—</span>')+'</td>'+
+    '<td><div style="display:flex;align-items:center;gap:8px">'+(pIn?'<span class="thumb" data-photo="'+s.id+'|'+dk+'|In"></span>':'')+(pIn?pIn.t:'<span style="color:var(--faint)">—</span>')+'</div></td>'+
+    '<td><div style="display:flex;align-items:center;gap:8px">'+(pOut?'<span class="thumb" data-photo="'+s.id+'|'+dk+'|Out"></span>':'')+(pOut?pOut.t:'<span style="color:var(--faint)">—</span>')+'</div></td>'+
     '<td style="text-align:right"><button class="btn sm line" data-edit="'+s.id+'">'+ic("edit")+'Edit</button></td></tr>'}).join("")
    :'<tr><td colspan="13"><div class="empty">No staff match that search</div></td></tr>')+'</tbody>';
+ Photos.load($("dashTbl"));
  $("dashTbl").querySelectorAll("[data-edit]").forEach(function(b){b.addEventListener("click",function(){openDrawer(b.dataset.edit,dk)})});
 }
 $("dashMonth").addEventListener("change",renderDash);
@@ -756,11 +766,12 @@ function drawDay(){
  $("drLeave").innerHTML=[["Paid leave","L"],["Half day leave","HL"],["Unpaid leave","UL"]]
   .map(function(l){return '<button class="chip LV'+(r.leave===l[1]?" sel":"")+'" data-lv="'+l[1]+'">'+l[0]+'</button>'}).join("");
  $("drPunches").innerHTML=r.punches.length?r.punches.map(function(p,i){
-  return '<div class="prow"><div class="ph">'+ic(p.k==="In"?"pin":"flag")+'</div><div style="flex:1;min-width:0">'+
+  return '<div class="prow"><div class="ph" data-photo="'+esc(S.dr.emp)+'|'+esc(S.dr.day)+'|'+p.k+'" title="Punch selfie">'+ic(p.k==="In"?"pin":"flag")+'</div><div style="flex:1;min-width:0">'+
    '<div class="t">'+p.t+' <span style="color:var(--muted);font-weight:400">· '+p.k+'</span></div>'+
    '<div class="a">'+esc(p.loc||"—")+(p.lat?' · '+(+p.lat).toFixed(5)+', '+(+p.lon).toFixed(5):'')+'</div></div>'+
    '<button class="rm" data-rm="'+i+'">'+ic("x")+'</button></div>'}).join(""):'<div style="color:var(--faint);font-size:12.5px;padding:10px 0">No punches recorded</div>';
  $("drNote").value=r.note||"";
+ Photos.load($("drPunches"));
  $("drStatus").querySelectorAll("[data-st]").forEach(function(b){b.addEventListener("click",function(){
   r.status=b.dataset.st;if(b.dataset.st!=="P")r.punches=[];r.leave=null;drawCal();drawDay()})});
  $("drLeave").querySelectorAll("[data-lv]").forEach(function(b){b.addEventListener("click",function(){

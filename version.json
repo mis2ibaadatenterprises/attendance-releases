@@ -1,6 +1,6 @@
 {
-  "version": "1.7.1",
+  "version": "1.8.0",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Fixed a false 'storage is full' warning after every punch, and old selfies are now cleared from the phone automatically.",
+  "notes": "Punch selfies now show as thumbnails next to every punch time, in the staff app and all admin views, and open full size on tap.",
   "released": "2026-12-29"
 }
