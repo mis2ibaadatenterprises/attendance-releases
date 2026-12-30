@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
+  "version": "1.4.3",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Shift timings read correctly from the sheet; punch button fits on screen without scrolling.",
+  "notes": "Punch times display correctly in the admin views; Live Attendance refreshes as soon as data arrives.",
   "released": "2026-12-29"
 }

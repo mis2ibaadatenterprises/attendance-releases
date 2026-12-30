@@ -863,7 +863,7 @@ document.querySelector(".topbar .me").textContent=ini(SESS?SESS.name:"Admin");
 document.querySelector(".topbar .me").style.cursor="pointer";
 document.querySelector(".topbar .me").title="Log out";
 document.querySelector(".topbar .me").addEventListener("click",function(){ Auth.logout();location.href="index.html"; });
-Sync.run().then(function(ok){ if(ok){ bind(); renderTeam(); renderLeaves(); if(S.view==="dash")renderDash(); } });
+Sync.run().then(function(ok){ if(ok){ bind(); renderTeam(); renderLeaves(); if(S.view==="live")renderLive(); if(S.view==="daily")renderDaily(); if(S.view==="dash")renderDash(); if(S.view==="logins")renderLogins(); } });
 setInterval(function(){ Sync.run().then(function(ok){ if(ok){ bind(); if(S.view==="live")renderLive(); if(S.view==="dash")renderDash(); if(S.view==="leaves")renderLeaves(); } }); },120000);
 $("dailyDate").value=todayKey();
 setInterval(function(){if(S.view==="live")renderLive()},60000);
