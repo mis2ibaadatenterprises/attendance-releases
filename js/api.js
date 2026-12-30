@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.8.0"
+  VERSION: "1.9.0"
 };
 
 /* ---------------- session ---------------- */
@@ -152,16 +152,45 @@ var Sync = {
     var img = payload.punch && payload.punch.img;
     if (img) delete payload.punch.img;
     this.push("punch", payload);
-    if (img) this.push("photo", { emp: payload.emp, date: payload.date, k: payload.punch.k, img: img });
+    if (img) {
+      this.stash(payload.date, payload.punch.k, img);
+      this.push("photo", { emp: payload.emp, date: payload.date, k: payload.punch.k, img: img });
+    }
     return true;
+  },
+
+  /* the last few selfies, kept apart from the pulled data so a refresh from
+     the server can never be the thing that loses one */
+  STASH: "ibaadat_att_shots",
+  stash: function (date, k, img) {
+    try {
+      var o = JSON.parse(localStorage.getItem(this.STASH) || "{}");
+      o[date + "|" + k] = img;
+      var keys = Object.keys(o).sort();
+      while (keys.length > 8) { delete o[keys.shift()]; }
+      localStorage.setItem(this.STASH, JSON.stringify(o));
+    } catch (e) {}
+  },
+  unstash: function (date, k) {
+    try { return (JSON.parse(localStorage.getItem(this.STASH) || "{}"))[date + "|" + k] || null; }
+    catch (e) { return null; }
+  },
+  dropStash: function (date, k) {
+    try {
+      var o = JSON.parse(localStorage.getItem(this.STASH) || "{}");
+      delete o[date + "|" + k];
+      localStorage.setItem(this.STASH, JSON.stringify(o));
+    } catch (e) {}
   },
 
   /* queue a change and try to send it at once */
   push: function (kind, payload) {
     var d = DB.load();
     d.queue = d.queue || [];
-    if ((d.queue || []).length > 60) {      /* never let photos crowd out records */
-      d.queue = d.queue.filter(function (it) { return it.kind !== "photo"; });
+    if ((d.queue || []).length > 200) {     /* only ever drop the single oldest photo */
+      for (var i = 0; i < d.queue.length; i++) {
+        if (d.queue[i].kind === "photo") { d.queue.splice(i, 1); break; }
+      }
     }
     d.queue.push({ id: "q" + Date.now() + "-" + Math.random().toString(36).slice(2, 8), kind: kind, payload: payload, at: new Date().toISOString() });
     DB.save();
@@ -197,10 +226,15 @@ var Sync = {
         if (res && res.error === "signin") { Session.clear(); location.href = "index.html"; return false; }
         if (!res || !res.ok) { self.retryLater(); return false; }
 
-        /* remove exactly what the server confirmed (fall back to the batch) */
+        /* remove ONLY what the server confirmed in writing. If it confirmed
+           nothing, nothing leaves the queue — that is what lost the selfies. */
         var done = {};
-        (res.applied && res.applied.length ? res.applied : batch.map(function (b) { return b.id; }))
-          .forEach(function (id) { if (id) done[id] = 1; });
+        (res.applied || []).forEach(function (id) { if (id) done[id] = 1; });
+        if (res.rejected && res.rejected.length) {
+          try { localStorage.setItem("ibaadat_att_reject", JSON.stringify({ at: Date.now(), list: res.rejected })); } catch (e) {}
+        } else {
+          try { localStorage.removeItem("ibaadat_att_reject"); } catch (e) {}
+        }
 
         var cur = DB.load();
         var left = (cur.queue || []).filter(function (it) { return !done[it.id]; });
@@ -209,7 +243,17 @@ var Sync = {
         DB.save();
         try { localStorage.setItem("ibaadat_att_lastsync", String(Date.now())); } catch (e) {}
         self._tries = 0;
-        if (left.length) return self.flush();      /* carry on with the rest */
+        if (left.length) {
+          var movedOn = batch.filter(function (b) { return !done[b.id]; }).length;
+          if (movedOn === batch.length) {          /* whole batch bounced */
+            var head = DB.data.queue.splice(0, movedOn);
+            DB.data.queue = DB.data.queue.concat(head);   /* try the others first */
+            DB.save();
+            self.retryLater();
+            return false;
+          }
+          return self.flush();                     /* carry on with the rest */
+        }
         return true;
       })
       .catch(function () {
@@ -260,9 +304,54 @@ var Sync = {
       }).catch(function () { self._busy = false; return false; });
   },
 
+  rejected: function () {
+    try {
+      var r = JSON.parse(localStorage.getItem("ibaadat_att_reject") || "null");
+      if (!r || Date.now() - r.at > 864e5) return [];
+      return r.list || [];
+    } catch (e) { return []; }
+  },
+
+  /* Every punch the server holds should also hold its selfie. Where it
+     doesn't and this phone still has the picture, send it again — the
+     staff member never has to punch twice.                            */
+  repairPhotos: function () {
+    var me = Session.get(); if (!me || me.role === "admin") return 0;
+    var d = DB.load(), day = (d.att && d.att[me.id]) || {}, n = 0, queued = {};
+    (d.queue || []).forEach(function (it) {
+      if (it.kind === "photo") queued[it.payload.date + "|" + it.payload.k] = 1;
+    });
+    Object.keys(day).forEach(function (date) {
+      ((day[date] || {}).punches || []).forEach(function (p) {
+        if (!p) return;
+        var key = date + "|" + p.k;
+        var onServer = p.img && String(p.img).indexOf("http") === 0;
+        if (onServer) { Sync.dropStash(date, p.k); return; }      /* safely stored */
+        if (queued[key]) return;                                   /* already going */
+        var local = Sync.unstash(date, p.k);
+        if (!local) return;                                        /* nothing to send */
+        Sync.push("photo", { emp: me.id, date: date, k: p.k, img: local });
+        n++;
+      });
+    });
+    return n;
+  },
+
   run: function () {
     var self = this;
-    return this.flush().then(function () { return self.pull(); });
+    return this.flush()
+      .then(function () { return self.pull(); })
+      .then(function (ok) { if (ok) { try { self.repairPhotos(); } catch (e) {} } return ok; });
+  },
+
+  /* a steady heartbeat: nothing waits for the user to reopen the app */
+  beat: function (everyMs) {
+    var self = this;
+    if (self._beat) return;
+    self._beat = setInterval(function () { self.run(); }, everyMs || 60000);
+    window.addEventListener("online", function () { self._tries = 0; self.run(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) self.run(); });
+    window.addEventListener("focus", function () { self.run(); });
   }
 };
 
