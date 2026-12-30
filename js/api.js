@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.2.1"
+  VERSION: "1.3.0"
 };
 
 /* ---------------- session ---------------- */
@@ -54,7 +54,7 @@ var DB = {
   load: function () {
     if (this.data) return this.data;
     try { this.data = JSON.parse(localStorage.getItem(this.key) || "null"); } catch (e) { this.data = null; }
-    if (!this.data || !this.data.staff || !this.data.staff.length) { this.data = this.seed(); this.save(); }
+    if (!this.data || !this.data.staff) { this.data = this.seed(); this.save(); }
     if (!this.data.queue) this.data.queue = [];
     return this.data;
   },
@@ -93,71 +93,16 @@ var DB = {
     return s;
   },
 
-  /* ----- demo data so the app is usable before the backend is connected ----- */
+  /* No built-in data. Everything comes from the attendance Google Sheet;
+     an empty store simply means nothing has been pulled yet. */
   seed: function () {
-    var LOCS = [
-      "A/2, Nilgiri, Wadala Truck Terminal, Sion, Mumbai 400037",
-      "10, Senapati Bapat Marg, Dadar West, Mumbai 400028",
-      "Dadar, Western Railway Station, Dadar East, Mumbai 400014",
-      "9/11, Sheriff Devji St, Masjid Bandar West, Mumbai 400003",
-      "520, near Andheri Railway Station, Andheri West, Mumbai 400058"];
-    var SEED = [
-      ["Admin (Office)", "9000000000", "Manager - Admin", "Back Office", "01/04/2019", "admin"],
-      ["Anish Varma", "8081305254", "Salesman", "Sales", "25/11/2020", "staff"],
-      ["Arun Chandrakant Kokare", "9834532363", "Salesman", "Sales", "02/04/2021", "staff"],
-      ["Arun Rajbhar", "9619265163", "Salesman", "Sales", "14/07/2022", "staff"],
-      ["Divyadharsini Ganesh Nadar", "9867549184", "Junior MIS", "MIS", "15/09/2026", "staff"],
-      ["Gojiri Raut", "8928993556", "Back office", "Back Office", "09/01/2024", "staff"],
-      ["Gopika Devendra", "9324141014", "Office Admin", "Back Office", "21/06/2023", "staff"],
-      ["Hemant Sati", "9520715480", "Salesman", "Sales", "25/11/2020", "staff"],
-      ["Meena Bisht", "7506472262", "Billing Department", "Billing", "03/03/2022", "staff"],
-      ["Neelam", "9076023626", "Billing Department", "Billing", "19/08/2023", "staff"],
-      ["Rohini", "9000000002", "Office Admin", "Back Office", "02/01/2023", "staff"],
-      ["Salim", "9000000003", "Godown Staff", "Godown", "10/06/2024", "staff"]];
-
-    function pad(n) { return n < 10 ? "0" + n : "" + n; }
-    function key(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d); }
-    function m2t(m) { var h = Math.floor(m / 60); return pad(h % 12 || 12) + ":" + pad(m % 60) + " " + (h >= 12 ? "PM" : "AM"); }
-    function rnd(s) { var x = Math.sin(s) * 10000; return x - Math.floor(x); }
-
-    var staff = SEED.map(function (r, i) {
-      return { id: "E" + pad(i + 1), name: r[0], phone: r[1], desg: r[2], dept: r[3], doj: r[4],
-               role: r[5], type: "Full Time", sin: CONFIG.SHIFT.in, sout: CONFIG.SHIFT.out, active: true };
-    });
-    var att = {}, today = new Date();
-    staff.forEach(function (s, si) {
-      att[s.id] = {};
-      [[2026, 10], [2026, 11]].forEach(function (ym) {
-        var y = ym[0], m = ym[1], last = new Date(y, m + 1, 0).getDate();
-        for (var d = 1; d <= last; d++) {
-          var dt = new Date(y, m, d), k = key(y, m, d);
-          if (dt > today) continue;
-          if (dt.getDay() === 0) { att[s.id][k] = { status: "W", punches: [] }; continue; }
-          var r = rnd(si * 77 + m * 31 + d);
-          if (r < 0.07) { att[s.id][k] = { status: "A", punches: [] }; continue; }
-          if (r > 0.96) { att[s.id][k] = { status: "L", leave: "L", punches: [] }; continue; }
-          var inM = 9 * 60 + 30 + Math.round(rnd(si * 13 + d) * 45), outM = 19 * 60 + Math.round(rnd(si * 5 + d) * 40) - 15;
-          att[s.id][k] = { status: "P", late: inM > 9 * 60 + 45, punches: [
-            { k: "In", t: m2t(inM), loc: LOCS[(si + d) % LOCS.length] },
-            { k: "Out", t: m2t(outM), loc: LOCS[(si + d + 2) % LOCS.length] }] };
-        }
-      });
-      var tk = key(today.getFullYear(), today.getMonth(), today.getDate());
-      if (att[s.id][tk]) {
-        if (si % 4 === 1) att[s.id][tk] = { status: "", punches: [] };
-        else if (si % 3 !== 0 && att[s.id][tk].punches.length === 2) att[s.id][tk].punches = [att[s.id][tk].punches[0]];
-      }
-    });
-    return { staff: staff, att: att, queue: [], leaves: [
-      { id: 1, emp: "E05", type: "Casual Leave", from: "2027-01-02", to: "2027-01-02", reason: "Family function", status: "Pending", on: "28 Dec 2026" },
-      { id: 2, emp: "E09", type: "Sick Leave", from: "2026-12-30", to: "2026-12-31", reason: "Fever, doctor advised rest", status: "Pending", on: "29 Dec 2026" },
-      { id: 3, emp: "E02", type: "Privilege Leave", from: "2026-12-24", to: "2026-12-24", reason: "Personal work", status: "Approved", on: "20 Dec 2026" }
-    ], updated: new Date().toISOString() };
+    return { staff: [], att: {}, leaves: [], queue: [], updated: null };
   }
 };
 
 /* ---------------- backend sync (Apps Script) ---------------- */
 var Sync = {
+  pending: function () { try { return (DB.load().queue || []).length; } catch (e) { return 0; } },
   online: function () { return !!CONFIG.API_URL && navigator.onLine && !!Session.token(); },
 
   /* queue a change; sent now if online, otherwise on the next successful sync */

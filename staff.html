@@ -203,7 +203,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
       <div class="pwrap">
         <input type="file" accept="image/*" capture="user" id="selfieInput" hidden>
         <button class="btn" id="btnPunch"><svg class="i"><use href="#i-finger"/></svg><span id="punchTxt">Punch In</span></button>
-        <div class="pmeta">Selfie and location are captured with every punch</div>
+        <div class="pmeta" id="punchMeta">Selfie and location are captured with every punch</div>
       </div>
 
       <div class="sec" id="tlWrap"></div>
@@ -499,6 +499,10 @@ function renderMark(){
  else if(!pOut){txt.textContent="Punch Out";btn.className="btn red";btn.disabled=false}
  else{txt.textContent="Completed for today";btn.className="btn soft";btn.disabled=true}
  if(pOut){ stopCam(); } else if(!CAM.ready){ startCam(); }
+ var q=Sync.pending();
+ $("punchMeta").innerHTML = q
+   ? '<b style="color:var(--warn)">'+q+' punch'+(q>1?'es':'')+' waiting to upload</b> — they go up as soon as there is signal'
+   : "Selfie and location are captured with every punch";
  $("tlWrap").innerHTML=day.punches.length?'<div class="hd"><span class="lbl">Today\u2019s punches</span></div><div class="plist">'+day.punches.map(punchRow).join("")+'</div>':"";
  tick();
 }
