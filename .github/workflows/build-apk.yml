@@ -1,0 +1,88 @@
+name: Build Android APK
+
+# Wraps the live PWA (this repo's GitHub Pages site) in a signed Android APK
+# and attaches it to a release. Runs on demand, or whenever the web build
+# changes on main.
+#
+# Secrets needed (Settings → Secrets and variables → Actions):
+#   KEYSTORE_B64   base64 of ibaadat-release.jks
+#   KEYSTORE_PASS  keystore password
+#   KEY_PASS       key password (same as above)
+#   KEY_ALIAS      ibaadat
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'index.html', 'staff.html', 'admin.html', 'js/**', 'css/**', 'manifest.webmanifest', 'sw.js', 'version.json' ]
+
+permissions:
+  contents: write
+
+env:
+  PAGES_URL: https://mis2ibaadatenterprises.github.io/attendance-releases/
+  APP_ID: in.ibaadat.attendance
+  APP_NAME: Ibaadat Attendance
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: echo "version=$(jq -r .version version.json)" >> $GITHUB_OUTPUT
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Keystore
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+
+      - name: Install Bubblewrap
+        run: npm i -g @bubblewrap/cli@latest
+
+      - name: Build the TWA
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASS }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEY_PASS }}
+        run: |
+          mkdir twa && cd twa
+          bubblewrap init --manifest "${PAGES_URL}manifest.webmanifest" \
+            --packageId "${APP_ID}" \
+            --name "${APP_NAME}" \
+            --launcherName "Attendance" \
+            --display standalone \
+            --themeColor "#0d6b4f" \
+            --backgroundColor "#ffffff" \
+            --startUrl "index.html" \
+            --iconUrl "${PAGES_URL}icons/icon-512.png" \
+            --maskableIconUrl "${PAGES_URL}icons/icon-512.png" \
+            --signingKeyPath "$GITHUB_WORKSPACE/release.jks" \
+            --signingKeyAlias "${{ secrets.KEY_ALIAS }}" \
+            --appVersionName "${{ steps.v.outputs.version }}" \
+            --appVersionCode "${{ github.run_number }}" \
+            --skipPwaValidation --directory . --yes
+          bubblewrap build --skipPwaValidation
+          cp app-release-signed.apk "$GITHUB_WORKSPACE/ibaadat-attendance.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ibaadat-attendance-apk
+          path: ibaadat-attendance.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}-${{ github.run_number }}
+          name: Ibaadat Attendance v${{ steps.v.outputs.version }}
+          body: |
+            Install on Android: download **ibaadat-attendance.apk** below.
+            iPhone and PC: open ${{ env.PAGES_URL }} and add it to the Home screen.
+
+            The app updates its own content from the web build — a new APK is
+            only needed when the wrapper itself changes.
+          files: ibaadat-attendance.apk
