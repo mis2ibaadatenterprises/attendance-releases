@@ -244,7 +244,7 @@ tbody tr:hover{background:var(--soft)}
   <!-- ============ LOGINS ============ -->
   <section class="view" id="v-logins">
    <div class="vhd">
-    <h2>Logins</h2><p>Codes and passwords live in the attendance Google Sheet, on the <b>Logins</b> tab. Edit them there or reset from here — either way it applies at the next sign-in.</p>
+    <h2>Logins</h2><p>Codes and passwords live in the attendance Google Sheet, on the <b>Logins</b> tab. Passwords stay on the server — the app never receives them. Edit them in the sheet or reset from here; either way it applies at the next sign-in.</p>
     <div class="sp"></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="lgQ" placeholder="Search staff"></div>
     <button class="btn line" id="btnSheet"><svg class="i"><use href="#i-rep"/></svg>Open the sheet</button>
@@ -687,17 +687,16 @@ $("lvType").addEventListener("change",renderLeaves);
 function renderLogins(){
  var q=($("lgQ").value||"").toLowerCase();
  var rows=(S.all||S.staff).filter(function(s){return !q||(s.name+" "+s.id+" "+s.phone).toLowerCase().indexOf(q)>-1});
- $("lgTbl").innerHTML='<thead><tr><th>Staff</th><th>Login code</th><th>Mobile</th><th>Password</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>'+
+ $("lgTbl").innerHTML='<thead><tr><th>Staff</th><th>Login code</th><th>Mobile</th><th>Password</th><th>Last login</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>'+
   rows.map(function(s){
    return '<tr><td><div class="who"><div class="av">'+ini(s.name)+'</div><div class="nm">'+esc(s.name)+'</div></div></td>'+
     '<td><b>'+s.id+'</b></td><td>'+esc(s.phone)+'</td>'+
-    '<td><span class="pw" data-pw="'+s.id+'" style="cursor:pointer;letter-spacing:.14em">••••</span></td>'+
+    '<td><span style="color:var(--faint);font-size:12px">kept in the sheet</span></td>'+
+    '<td style="color:var(--muted);font-size:12px">'+esc(s.lastLogin||"—")+'</td>'+
     '<td><span class="bdg '+(s.role==="admin"?"lv":"")+'">'+(s.role==="admin"?"Admin":"Staff")+'</span></td>'+
     '<td><span class="bdg '+(s.active===false?"no":"in")+'">'+(s.active===false?"Blocked":"Active")+'</span></td>'+
     '<td style="text-align:right"><button class="btn sm line" data-rs="'+s.id+'">Reset password</button> '+
     '<button class="btn sm line" data-ac="'+s.id+'">'+(s.active===false?"Unblock":"Block")+'</button></td></tr>'}).join("")+'</tbody>';
- $("lgTbl").querySelectorAll("[data-pw]").forEach(function(b){b.addEventListener("click",function(){
-  var st=DB.staff(b.dataset.pw); b.textContent=b.textContent==="••••"?(st?st.pass:"—"):"••••"})});
  $("lgTbl").querySelectorAll("[data-rs]").forEach(function(b){b.addEventListener("click",function(){resetForm(b.dataset.rs)})});
  $("lgTbl").querySelectorAll("[data-ac]").forEach(function(b){b.addEventListener("click",function(){
   var st=DB.staff(b.dataset.ac); if(!st)return;
@@ -861,7 +860,7 @@ $("verFoot").addEventListener("click",function(){PWA.manual()});
 document.querySelector(".topbar .me").textContent=ini(SESS?SESS.name:"Admin");
 document.querySelector(".topbar .me").style.cursor="pointer";
 document.querySelector(".topbar .me").title="Log out";
-document.querySelector(".topbar .me").addEventListener("click",function(){ Session.clear();location.href="index.html"; });
+document.querySelector(".topbar .me").addEventListener("click",function(){ Auth.logout();location.href="index.html"; });
 Sync.run().then(function(ok){ if(ok){ bind(); renderTeam(); renderLeaves(); if(S.view==="dash")renderDash(); } });
 setInterval(function(){ Sync.run().then(function(ok){ if(ok){ bind(); if(S.view==="live")renderLive(); if(S.view==="dash")renderDash(); if(S.view==="leaves")renderLeaves(); } }); },120000);
 $("dailyDate").value=todayKey();

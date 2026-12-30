@@ -69,12 +69,13 @@ function signIn() {
   Auth.login(u, p).then(function (res) {
     setBusy(false);
     if (!res.ok) { err.textContent = res.message || "Wrong code or password."; err.style.display = "block"; return; }
+    if (res.token) Session.set({ id: res.user.id, name: res.user.name, role: res.user.role || "staff", token: res.token });
     if (res.user.forceChange) return askNewPassword(res.user, p);
-    finish(res.user);
+    finish(res.user, res.token);
   });
 }
-function finish(user) {
-  Session.set({ id: user.id, name: user.name, role: user.role || "staff" });
+function finish(user, token) {
+  Session.set({ id: user.id, name: user.name, role: user.role || "staff", token: token || (Session.get() || {}).token });
   location.href = (user.role === "admin") ? "admin.html" : "staff.html";
 }
 /* the office ticked forceChange in the sheet, or reset this login */

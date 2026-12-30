@@ -1,6 +1,6 @@
 {
-  "version": "1.0.3",
+  "version": "1.1.1",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Logins now come from the Logins tab of the attendance Google Sheet: change or reset a password there and it applies at the next sign-in. Staff can change their own password; admin has a Logins screen.",
+  "notes": "Live on the attendance Google Sheet, with token sign-in: the backend answers only to a signed-in app, staff see only their own records, and passwords never leave the sheet.",
   "released": "2026-12-29"
 }

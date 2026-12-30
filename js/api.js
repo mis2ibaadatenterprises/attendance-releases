@@ -12,9 +12,9 @@ var CONFIG = {
   SUPPORT: "+91 91414 10202",
   /* Paste the Apps Script Web App /exec URL here after deploying apps-script/Code.gs.
      Leave empty to run on local demo data only. */
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbzU6eKp0Ab6KXT9NQjqzDWkVJSjaYg2i-Obj8uipGnD-833AdI05WNS5xfi7FRJHgzl/exec",
   /* link to the attendance Google Sheet, for the Open the sheet button */
-  SHEET_URL: "",
+  SHEET_URL: "https://docs.google.com/spreadsheets/d/1t6Mz-k_E6WH1IV5dPRwGpBMxYE_-q8Y8D_4sSgsuXtw/edit",
   /* Install / update page served by the releases repo */
   RELEASES: "https://mis2ibaadatenterprises.github.io/attendance-releases/",
   SHIFT: { in: "09:45", out: "19:00" },
@@ -24,12 +24,13 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.0.3"
+  VERSION: "1.1.1"
 };
 
 /* ---------------- session ---------------- */
 var Session = {
   key: "ibaadat_att_session",
+  token: function () { var s = this.get(); return s && s.token; },
   get: function () { try { return JSON.parse(localStorage.getItem(this.key) || "null"); } catch (e) { return null; } },
   set: function (o) { try { localStorage.setItem(this.key, JSON.stringify(o)); } catch (e) {} },
   clear: function () { try { localStorage.removeItem(this.key); } catch (e) {} },
@@ -121,7 +122,7 @@ var DB = {
 
     var staff = SEED.map(function (r, i) {
       return { id: "E" + pad(i + 1), name: r[0], phone: r[1], desg: r[2], dept: r[3], doj: r[4],
-               role: r[5], pass: "1234", type: "Full Time", sin: CONFIG.SHIFT.in, sout: CONFIG.SHIFT.out, active: true };
+               role: r[5], type: "Full Time", sin: CONFIG.SHIFT.in, sout: CONFIG.SHIFT.out, active: true };
     });
     var att = {}, today = new Date();
     staff.forEach(function (s, si) {
@@ -157,7 +158,7 @@ var DB = {
 
 /* ---------------- backend sync (Apps Script) ---------------- */
 var Sync = {
-  online: function () { return !!CONFIG.API_URL && navigator.onLine; },
+  online: function () { return !!CONFIG.API_URL && navigator.onLine && !!Session.token(); },
 
   /* queue a change; sent now if online, otherwise on the next successful sync */
   push: function (kind, payload) {
@@ -173,7 +174,7 @@ var Sync = {
     var batch = d.queue.slice();
     return fetch(CONFIG.API_URL, {
       method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "push", code: CONFIG.COMPANY_CODE, batch: batch })
+      body: JSON.stringify({ action: "push", code: CONFIG.COMPANY_CODE, token: Session.token(), batch: batch })
     }).then(function (r) { return r.json(); })
       .then(function () { d.queue = d.queue.slice(batch.length); DB.save(); return true; })
       .catch(function () { return false; });
@@ -182,9 +183,12 @@ var Sync = {
   /* pull the whole company dataset */
   pull: function () {
     if (!this.online()) return Promise.resolve(false);
-    return fetch(CONFIG.API_URL + "?action=pull&code=" + encodeURIComponent(CONFIG.COMPANY_CODE))
+    if (!Session.token()) return Promise.resolve(false);
+    return fetch(CONFIG.API_URL + "?action=pull&code=" + encodeURIComponent(CONFIG.COMPANY_CODE) +
+                 "&token=" + encodeURIComponent(Session.token()))
       .then(function (r) { return r.json(); })
       .then(function (res) {
+        if (res && res.error === "signin") { Session.clear(); location.href = "index.html"; return false; }
         if (!res || !res.ok || !res.data) return false;
         var local = DB.load(), q = local.queue || [];
         DB.data = res.data; DB.data.queue = q; DB.save();
@@ -241,11 +245,32 @@ function statsFor(id, y, m) {
 
 /* ---------------- login (Google Sheet is the master) ---------------- */
 var Auth = {
-  /* Checks the Logins tab live when online, falls back to the last synced
-     copy when the phone has no signal. A password changed in the sheet
-     works at the very next sign-in. */
+  /* The sheet checks the password; the app never holds one. A successful
+     online sign-in leaves a one-way fingerprint on this device so the same
+     person can still get in when the phone has no signal. */
+  fpKey: "ibaadat_att_fp",
+
+  hash: function (user, pass) {
+    try {
+      var data = new TextEncoder().encode(String(user).toUpperCase() + "::" + pass + "::" + CONFIG.COMPANY_CODE);
+      return crypto.subtle.digest("SHA-256", data).then(function (buf) {
+        return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      });
+    } catch (e) { return Promise.resolve(null); }
+  },
+  remember: function (user, pass, profile) {
+    var self = this;
+    return this.hash(user, pass).then(function (h) {
+      if (!h) return;
+      var all = {};
+      try { all = JSON.parse(localStorage.getItem(self.fpKey) || "{}"); } catch (e) {}
+      all[String(profile.id).toUpperCase()] = { h: h, name: profile.name, role: profile.role, at: Date.now() };
+      try { localStorage.setItem(self.fpKey, JSON.stringify(all)); } catch (e) {}
+    });
+  },
+
   login: function (user, pass) {
-    var device = (navigator.userAgent || "").slice(0, 90);
+    var device = (navigator.userAgent || "").slice(0, 90), self = this;
     if (CONFIG.API_URL && navigator.onLine) {
       return fetch(CONFIG.API_URL, {
         method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -253,50 +278,58 @@ var Auth = {
       }).then(function (r) { return r.json(); }).then(function (res) {
         if (res && res.ok) {
           if (res.data) { var q = DB.load().queue || []; DB.data = res.data; DB.data.queue = q; DB.save(); }
-          return { ok: true, user: res.user };
+          return self.remember(user, pass, res.user).then(function () {
+            return { ok: true, user: res.user, token: res.token };
+          });
         }
         if (res && res.error === "blocked") return { ok: false, message: res.message || "This login is switched off." };
         if (res && (res.error === "bad password" || res.error === "not found")) return { ok: false, message: "Wrong code or password." };
-        return Auth.offline(user, pass);
-      }).catch(function () { return Auth.offline(user, pass); });
+        return self.offline(user, pass);
+      }).catch(function () { return self.offline(user, pass); });
     }
-    return Promise.resolve(Auth.offline(user, pass));
+    return this.offline(user, pass);
   },
 
+  /* no signal: match the fingerprint left by the last successful sign-in */
   offline: function (user, pass) {
-    var rec = DB.byPhone(user);
-    if (!rec || rec.active === false) return { ok: false, message: "Wrong code or password." };
-    if (String(rec.pass) !== String(pass)) return { ok: false, message: "Wrong code or password." };
-    return { ok: true, user: { id: rec.id, name: rec.name, role: rec.role || "staff", forceChange: !!rec.forceChange }, offline: true };
+    var self = this;
+    return this.hash(user, pass).then(function (h) {
+      var all = {};
+      try { all = JSON.parse(localStorage.getItem(self.fpKey) || "{}"); } catch (e) {}
+      var hit = null;
+      Object.keys(all).forEach(function (k) { if (all[k].h === h) hit = Object.assign({ id: k }, all[k]); });
+      if (!hit) return { ok: false, message: navigator.onLine ? "Wrong code or password." : "No signal — sign in once online first." };
+      return { ok: true, offline: true, user: { id: hit.id, name: hit.name, role: hit.role, forceChange: false } };
+    });
   },
 
-  /* staff changes their own password — written straight to the sheet */
   setPassword: function (user, oldPass, newPass) {
+    var self = this;
     if (!newPass || newPass.length < 4) return Promise.resolve({ ok: false, message: "Use at least 4 characters." });
-    var local = function () {
-      var rec = DB.staff(user);
-      if (rec) { rec.pass = newPass; rec.forceChange = false; DB.save(); }
-    };
-    if (!CONFIG.API_URL || !navigator.onLine) { local(); return Promise.resolve({ ok: true, offline: true }); }
+    if (!CONFIG.API_URL || !navigator.onLine) return Promise.resolve({ ok: false, message: "Need a connection to change your password." });
     return fetch(CONFIG.API_URL, {
       method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "setpass", code: CONFIG.COMPANY_CODE, user: user, oldPass: oldPass, newPass: newPass })
+      body: JSON.stringify({ action: "setpass", code: CONFIG.COMPANY_CODE, token: Session.token(), oldPass: oldPass, newPass: newPass })
     }).then(function (r) { return r.json(); }).then(function (res) {
-      if (res && res.ok) { local(); return { ok: true }; }
+      if (res && res.ok) return self.remember(user, newPass, { id: user, name: (Session.get() || {}).name, role: (Session.get() || {}).role })
+        .then(function () { return { ok: true }; });
       return { ok: false, message: res && res.error === "bad password" ? "Current password is wrong." : "Could not change the password." };
-    }).catch(function () { local(); return { ok: true, offline: true }; });
+    }).catch(function () { return { ok: false, message: "Could not reach the office sheet." }; });
   },
 
-  /* admin reset from the dashboard */
-  reset: function (user, newPass) {
-    var rec = DB.staff(user);
-    if (rec) { rec.pass = newPass; rec.forceChange = true; DB.save(); }
-    Sync.push("reset-password", { user: user, newPass: newPass, force: true });
-  },
+  reset: function (user, newPass) { Sync.push("reset-password", { user: user, newPass: newPass, force: true }); },
   setActive: function (user, active) {
     var rec = DB.staff(user);
     if (rec) { rec.active = active; DB.save(); }
     Sync.push("login-active", { user: user, active: active });
+  },
+  logout: function () {
+    var t = Session.token();
+    if (t && CONFIG.API_URL && navigator.onLine) {
+      try { fetch(CONFIG.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "logout", code: CONFIG.COMPANY_CODE, token: t }) }); } catch (e) {}
+    }
+    Session.clear();
   }
 };
 
