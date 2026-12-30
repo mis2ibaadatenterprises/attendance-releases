@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Layout fix: the bottom bar always stays on screen and the camera scales to the screen height.",
+  "notes": "Shift timings read correctly from the sheet; punch button fits on screen without scrolling.",
   "released": "2026-12-29"
 }
