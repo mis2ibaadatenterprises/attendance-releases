@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Old offline sessions are rejected, stale local data is cleared, and the attendance screen now shows whether it is connected to the office sheet.",
+  "notes": "Layout fix: the bottom bar always stays on screen and the camera scales to the screen height.",
   "released": "2026-12-29"
 }
