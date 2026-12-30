@@ -1,6 +1,6 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Punch record and selfie upload separately, with a GET fallback for networks that block POST, so the attendance record always gets through.",
+  "notes": "Fixed a false 'storage is full' warning after every punch, and old selfies are now cleared from the phone automatically.",
   "released": "2026-12-29"
 }

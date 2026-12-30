@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.7.0"
+  VERSION: "1.7.1"
 };
 
 /* ---------------- session ---------------- */
@@ -63,8 +63,23 @@ var DB = {
     if (!this.data.queue) this.data.queue = [];
     return this.data;
   },
+  /* selfies older than 3 days are on the server already — drop them locally */
+  prune: function () {
+    var d = this.data; if (!d || !d.att) return;
+    var cut = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+    Object.keys(d.att).forEach(function (emp) {
+      Object.keys(d.att[emp]).forEach(function (k) {
+        if (k >= cut) return;
+        (d.att[emp][k].punches || []).forEach(function (p) {
+          if (p.img && String(p.img).indexOf("data:") === 0) delete p.img;
+        });
+      });
+    });
+  },
+
   save: function () {
     if (!this.data) return true;
+    this.prune();
     this.data.updated = new Date().toISOString();
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); return true; }
     catch (e) {

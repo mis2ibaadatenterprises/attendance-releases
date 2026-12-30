@@ -453,7 +453,7 @@ var ANNOUNCE=[
 var S={user:null,days:{},leaves:[],alarms:{in:null,out:null},notes:{},lastSelfie:null,cal:{y:0,m:0},ltab:"req"};
 var APREF="ibaadat_att_prefs_";
 
-function save(){ DB.save(); }
+function save(){ return DB.save(); }
 function mins(t){ return t2m(t); }
 function refreshLeaves(){ S.leaves = DB.load().leaves.filter(function(l){return l.emp===ME.id}); }
 function loadPrefs(){ try{ var o=JSON.parse(localStorage.getItem(APREF+ME.id)||"{}"); S.alarms=o.alarms||{in:null,out:null}; }catch(e){} }
@@ -622,7 +622,7 @@ function doPunch(img,st){
  day.punches.push({k:kind,t:hhmm(now),loc:loc,lat:st&&st.lat,lon:st&&st.lon,acc:st&&st.acc,img:img});
  var saved = save();
  Sync.pushPunch({emp:ME.id,date:todayKey(),punch:{k:kind,t:hhmm(now),loc:loc,place:st&&st.place,lat:st&&st.lat,lon:st&&st.lon,img:img},late:!!day.late});
- if(!saved) toast("Saved, but storage is full — upload it now over wifi");
+ if(saved === false) toast("Punch saved. Phone storage is full, so it will upload and then free the photo.");
  renderMark();renderProfile();
  setTimeout(function(){ drawSync(); renderMark(); },4000);
 }

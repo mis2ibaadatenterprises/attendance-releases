@@ -1,7 +1,7 @@
 /* Ibaadat Attendance — service worker
    Network-first for the app itself, so a new version is picked up as soon as
    the phone is online. Cache is only the offline fallback. */
-var VERSION = "1.7.0";
+var VERSION = "1.7.1";
 var CACHE = "ibaadat-att-v" + VERSION;
 var SHELL = ["./","index.html","staff.html","admin.html","css/app.css","js/api.js",
              "manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"];
