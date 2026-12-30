@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.1.1"
+  VERSION: "1.1.2"
 };
 
 /* ---------------- session ---------------- */
@@ -299,22 +299,8 @@ var Auth = {
       var hit = null;
       Object.keys(all).forEach(function (k) { if (all[k].h === h) hit = Object.assign({ id: k }, all[k]); });
       if (!hit) return { ok: false, message: navigator.onLine ? "Wrong code or password." : "No signal — sign in once online first." };
-      return { ok: true, offline: true, user: { id: hit.id, name: hit.name, role: hit.role, forceChange: false } };
+      return { ok: true, offline: true, user: { id: hit.id, name: hit.name, role: hit.role } };
     });
-  },
-
-  setPassword: function (user, oldPass, newPass) {
-    var self = this;
-    if (!newPass || newPass.length < 4) return Promise.resolve({ ok: false, message: "Use at least 4 characters." });
-    if (!CONFIG.API_URL || !navigator.onLine) return Promise.resolve({ ok: false, message: "Need a connection to change your password." });
-    return fetch(CONFIG.API_URL, {
-      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "setpass", code: CONFIG.COMPANY_CODE, token: Session.token(), oldPass: oldPass, newPass: newPass })
-    }).then(function (r) { return r.json(); }).then(function (res) {
-      if (res && res.ok) return self.remember(user, newPass, { id: user, name: (Session.get() || {}).name, role: (Session.get() || {}).role })
-        .then(function () { return { ok: true }; });
-      return { ok: false, message: res && res.error === "bad password" ? "Current password is wrong." : "Could not change the password." };
-    }).catch(function () { return { ok: false, message: "Could not reach the office sheet." }; });
   },
 
   reset: function (user, newPass) { Sync.push("reset-password", { user: user, newPass: newPass, force: true }); },

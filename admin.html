@@ -706,7 +706,7 @@ function renderLogins(){
 function resetForm(id){
  var st=DB.staff(id); if(!st)return;
  modal("Reset password — "+st.name,
-  '<p style="color:var(--muted);font-size:13px;margin:0 0 14px">The staff member will be asked to set their own password the next time they sign in.</p>'+
+  '<p style="color:var(--muted);font-size:13px;margin:0 0 14px">Sets this person&rsquo;s password in the sheet. Tell them the new one — they cannot change it themselves.</p>'+
   '<div class="fld"><label>New password</label><input id="rs-p" value="1234"></div>',
   '<button class="btn line" data-mclose>Cancel</button><button class="btn" id="rs-ok">Reset</button>');
  $("rs-ok").addEventListener("click",function(){
