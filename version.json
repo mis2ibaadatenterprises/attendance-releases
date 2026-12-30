@@ -1,6 +1,6 @@
 {
-  "version": "1.1.2",
+  "version": "1.2.0",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Passwords are set by the office only. Removed the forced password change and the staff self-change option.",
+  "notes": "Live camera inside the punch circle \u2014 the selfie is taken in the app, with a front/back switch. No separate camera app.",
   "released": "2026-12-29"
 }
