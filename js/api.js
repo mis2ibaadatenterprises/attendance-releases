@@ -24,12 +24,12 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.3.1"
+  VERSION: "1.4.0"
 };
 
 /* ---------------- session ---------------- */
 var Session = {
-  key: "ibaadat_att_session",
+  key: "ibaadat_att_session_v2",
   token: function () { var s = this.get(); return s && s.token; },
   get: function () { try { return JSON.parse(localStorage.getItem(this.key) || "null"); } catch (e) { return null; } },
   set: function (o) { try { localStorage.setItem(this.key, JSON.stringify(o)); } catch (e) {} },
@@ -37,6 +37,9 @@ var Session = {
   require: function (role) {
     var s = this.get();
     if (!s) { location.href = "index.html"; return null; }
+    if (CONFIG.API_URL && !s.token) {        // signed in on an older build
+      this.clear(); location.href = "index.html"; return null;
+    }
     if (role && s.role !== role) { location.href = s.role === "admin" ? "admin.html" : "staff.html"; return null; }
     return s;
   }
@@ -47,8 +50,10 @@ var Session = {
             att:{ empId:{ "YYYY-MM-DD":{status,late,leave,note,punches:[{k,t,loc,img}]} } },
             leaves:[{id,emp,type,from,to,reason,status,on}],
             queue:[], updated:"" }                                        */
+try { localStorage.removeItem("ibaadat_att_db_v1"); localStorage.removeItem("ibaadat_att_session"); } catch (e) {}
+
 var DB = {
-  key: "ibaadat_att_db_v1",
+  key: "ibaadat_att_db_v2",
   data: null,
 
   load: function () {
@@ -102,6 +107,14 @@ var DB = {
 
 /* ---------------- backend sync (Apps Script) ---------------- */
 var Sync = {
+  lastSync: function () { try { return +(localStorage.getItem("ibaadat_att_lastsync") || 0); } catch (e) { return 0; } },
+  /* why the app is not talking to the sheet, in plain words */
+  why: function () {
+    if (!CONFIG.API_URL) return "no backend configured";
+    if (!Session.token()) return "not signed in to the server";
+    if (!navigator.onLine) return "phone is offline";
+    return null;
+  },
   pending: function () { try { return (DB.load().queue || []).length; } catch (e) { return 0; } },
   online: function () { return !!CONFIG.API_URL && navigator.onLine && !!Session.token(); },
 
@@ -135,6 +148,7 @@ var Sync = {
       .then(function (res) {
         if (res && res.error === "signin") { Session.clear(); location.href = "index.html"; return false; }
         if (!res || !res.ok || !res.data) return false;
+        try { localStorage.setItem("ibaadat_att_lastsync", String(Date.now())); } catch (e) {}
         var local = DB.load(), q = local.queue || [];
         DB.data = res.data; DB.data.queue = q; DB.save();
         return true;

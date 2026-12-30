@@ -127,6 +127,10 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
   .today .r1{display:flex;align-items:baseline;gap:10px}
   .today .d{font-size:17px;font-weight:600}
   .today .clk{margin-left:auto;font-size:12.5px;color:var(--muted)}
+  .syncline{margin-top:7px;font-size:11.5px;display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .syncline i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;flex:0 0 auto}
+  .syncline.bad{color:var(--bad)}
+  .syncline.bad i{background:var(--bad)}
   .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--soft);color:var(--muted);letter-spacing:.02em}
   .badge.p{background:var(--ok-l);color:var(--ok)}
   .badge.a{background:var(--bad-l);color:var(--bad)}
@@ -180,6 +184,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
     <div class="scroll">
       <div class="today">
         <div class="r1"><span class="d" id="markDate">—</span><span class="badge" id="markPill">—</span><span class="clk" id="clockLine">—</span></div>
+        <div class="syncline" id="syncLine"></div>
       </div>
 
       <div class="punchcard">
@@ -499,12 +504,24 @@ function renderMark(){
  else if(!pOut){txt.textContent="Punch Out";btn.className="btn red";btn.disabled=false}
  else{txt.textContent="Completed for today";btn.className="btn soft";btn.disabled=true}
  if(pOut){ stopCam(); } else if(!CAM.ready){ startCam(); }
+ drawSync();
  var q=Sync.pending();
  $("punchMeta").innerHTML = q
    ? '<b style="color:var(--warn)">'+q+' punch'+(q>1?'es':'')+' waiting to upload</b> — they go up as soon as there is signal'
    : "Selfie and location are captured with every punch";
  $("tlWrap").innerHTML=day.punches.length?'<div class="hd"><span class="lbl">Today\u2019s punches</span></div><div class="plist">'+day.punches.map(punchRow).join("")+'</div>':"";
  tick();
+}
+function drawSync(){
+ var el=$("syncLine"); if(!el) return;
+ var why=Sync.why(), q=Sync.pending(), last=Sync.lastSync();
+ if(why||q){
+  el.className="syncline bad";
+  el.innerHTML='<i></i>'+(why?("Not connected to the office sheet — "+why):(q+" change"+(q>1?"s":"")+" waiting to upload"));
+ } else {
+  el.className="syncline";
+  el.innerHTML='<i></i>Synced with the office sheet'+(last?" at "+hhmm(new Date(last)):"");
+ }
 }
 function punchRow(p){
  return '<div class="prow">'+(p.img?'<img src="'+p.img+'">':'<div class="ph">'+ic(p.k==="In"?"pin":"flag")+'</div>')+
@@ -794,9 +811,21 @@ $("btnMore").addEventListener("click",function(){
  sheet('<h3>More</h3><p class="sh">Ibaadat Attendance · staff build v1.0</p>'+
   '<button class="opt" id="m1" style="width:100%">'+ic("refresh")+'Refresh data</button>'+
   '<button class="opt" id="m2" style="width:100%">'+ic("phone")+'Help / support<span class="v">+91 91414 10202</span></button>'+
+  '<button class="opt" id="m6" style="width:100%">'+ic("refresh")+'Sync now</button>'+
   '<button class="opt" id="m4" style="width:100%">'+ic("refresh")+'Check for updates<span class="v">v'+CONFIG.VERSION+'</span></button>'+
   '<button class="opt" id="m3" style="width:100%">'+ic("info")+'About this app</button>');
  $("m4").addEventListener("click",function(){closeSheet();PWA.manual()});
+ $("m6").addEventListener("click",function(){
+  closeSheet();
+  var why=Sync.why();
+  if(why){ toast("Cannot sync — "+why); drawSync(); return; }
+  toast("Syncing…");
+  Sync.run().then(function(ok){
+   if(ok){ S.days=DB.att(ME.id); renderAll(); toast("Synced with the office sheet"); }
+   else toast("Could not reach the office sheet");
+   drawSync();
+  });
+ });
  $("m1").addEventListener("click",function(){closeSheet();Sync.run().then(function(ok){if(ok){S.days=DB.att(ME.id)}renderAll();toast("Refreshed")});PWA.checkUpdate()});
  $("m2").addEventListener("click",function(){closeSheet();toast("Office support: +91 91414 10202")});
  $("m3").addEventListener("click",function(){closeSheet();toast("Built in-house for Ibaadat Enterprises LLP")});
