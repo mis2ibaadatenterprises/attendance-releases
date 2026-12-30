@@ -209,7 +209,7 @@ tbody tr:hover{background:var(--soft)}
    <div class="grp">Output</div>
    <a data-v="reports"><svg class="i"><use href="#i-rep"/></svg>Reports</a>
   </nav>
-  <div class="foot">Admin build v1.0<br>Works on PC, Android and iPhone</div>
+  <div class="foot">Version <b id="verNum">—</b> · <button id="verFoot" style="text-decoration:underline;font-size:11px;color:inherit">check for update</button><br>Works on PC, Android and iPhone</div>
  </aside>
 
  <div id="main">
@@ -905,15 +905,18 @@ $("btnRepCopy").addEventListener("click",function(){
 
 /* ===================== BOOT ===================== */
 bind();fillRep();renderTeam();renderLeaves();PWA.init();
-$("ccode").textContent=CONFIG.COMPANY_CODE;
-$("verNum").textContent=CONFIG.VERSION;
-$("verFoot").addEventListener("click",function(){PWA.manual()});
-$("verNum").textContent=CONFIG.VERSION;
-$("verFoot").addEventListener("click",function(){PWA.manual()});
-document.querySelector(".topbar .me").textContent=ini(SESS?SESS.name:"Admin");
-document.querySelector(".topbar .me").style.cursor="pointer";
-document.querySelector(".topbar .me").title="Log out";
-document.querySelector(".topbar .me").addEventListener("click",function(){ Auth.logout();location.href="index.html"; });
+/* One missing element must never stop the rest of the dashboard from
+   starting — that is what silently killed the auto-refresh before. */
+function safe(fn){ try{ fn(); }catch(e){ console.warn("admin boot:",e&&e.message); } }
+safe(function(){ $("ccode").textContent=CONFIG.COMPANY_CODE; });
+safe(function(){ $("verNum").textContent=CONFIG.VERSION; });
+safe(function(){ $("verFoot").addEventListener("click",function(){PWA.manual()}); });
+safe(function(){
+ var me=document.querySelector(".topbar .me");
+ me.textContent=ini(SESS?SESS.name:"Admin");
+ me.style.cursor="pointer"; me.title="Log out";
+ me.addEventListener("click",function(){ Auth.logout();location.href="index.html"; });
+});
 /* ===================== NEVER MISS AN UPDATE =====================
    One refresh routine for the whole dashboard. It runs on a short timer,
    whenever the window comes back into view, and whenever the network
