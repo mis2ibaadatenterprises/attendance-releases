@@ -621,7 +621,7 @@ function doPunch(img,st){
  var _q=Sync.pending();
  day.punches.push({k:kind,t:hhmm(now),loc:loc,lat:st&&st.lat,lon:st&&st.lon,acc:st&&st.acc,img:img});
  var saved = save();
- Sync.push("punch",{emp:ME.id,date:todayKey(),punch:{k:kind,t:hhmm(now),loc:loc,place:st&&st.place,lat:st&&st.lat,lon:st&&st.lon,img:img},late:!!day.late});
+ Sync.pushPunch({emp:ME.id,date:todayKey(),punch:{k:kind,t:hhmm(now),loc:loc,place:st&&st.place,lat:st&&st.lat,lon:st&&st.lon,img:img},late:!!day.late});
  if(!saved) toast("Saved, but storage is full — upload it now over wifi");
  renderMark();renderProfile();
  setTimeout(function(){ drawSync(); renderMark(); },4000);
@@ -842,7 +842,7 @@ window.addEventListener("pagehide",stopCam);
 if (ME) {
   renderAll(); go("tabMark"); PWA.init();
   Sync.run().then(function(ok){ if(ok){ S.days=DB.att(ME.id); renderAll(); } });
-  setInterval(function(){ Sync.run().then(function(ok){ if(ok){ S.days=DB.att(ME.id); renderAll(); } }); }, 120000);
+  setInterval(function(){ Sync.run().then(function(ok){ if(ok){ S.days=DB.att(ME.id); renderAll(); } }); }, 60000);
   setInterval(drawSync, 15000);
   window.addEventListener("online", function(){ Sync.run().then(function(){ drawSync(); }); });
 }

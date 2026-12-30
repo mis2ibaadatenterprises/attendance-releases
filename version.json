@@ -1,6 +1,6 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Punch upload rebuilt: every punch is confirmed one by one by the server, retried by itself until it lands, and never lost if storage is full.",
+  "notes": "Punch record and selfie upload separately, with a GET fallback for networks that block POST, so the attendance record always gets through.",
   "released": "2026-12-29"
 }

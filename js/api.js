@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.6.0"
+  VERSION: "1.7.0"
 };
 
 /* ---------------- session ---------------- */
@@ -132,10 +132,22 @@ var Sync = {
   },
   online: function () { return !CONFIG.API_URL ? false : (navigator.onLine && !!Session.token()); },
 
+  /* the punch first (tiny), the photo after (big) — one can never block the other */
+  pushPunch: function (payload) {
+    var img = payload.punch && payload.punch.img;
+    if (img) delete payload.punch.img;
+    this.push("punch", payload);
+    if (img) this.push("photo", { emp: payload.emp, date: payload.date, k: payload.punch.k, img: img });
+    return true;
+  },
+
   /* queue a change and try to send it at once */
   push: function (kind, payload) {
     var d = DB.load();
     d.queue = d.queue || [];
+    if ((d.queue || []).length > 60) {      /* never let photos crowd out records */
+      d.queue = d.queue.filter(function (it) { return it.kind !== "photo"; });
+    }
     d.queue.push({ id: "q" + Date.now() + "-" + Math.random().toString(36).slice(2, 8), kind: kind, payload: payload, at: new Date().toISOString() });
     DB.save();
     this.flush();
@@ -146,7 +158,7 @@ var Sync = {
   retryLater: function () {
     var self = this;
     if (this._timer) return;
-    var waits = [10000, 30000, 60000, 120000, 300000];
+    var waits = [5000, 15000, 30000, 60000, 120000, 300000];
     var w = waits[Math.min(this._tries, waits.length - 1)];
     this._tries++;
     this._timer = setTimeout(function () { self._timer = null; self.flush(); }, w);
@@ -185,7 +197,33 @@ var Sync = {
         if (left.length) return self.flush();      /* carry on with the rest */
         return true;
       })
-      .catch(function () { self._busy = false; self.retryLater(); return false; });
+      .catch(function () {
+        self._busy = false;
+        /* some mobile networks block or mangle POST — fall back to a tiny GET */
+        return self.getFallback(batch).then(function (ok) { if (!ok) self.retryLater(); return ok; });
+      });
+  },
+
+  /* last-resort upload: no photo, only the facts, over a plain GET */
+  getFallback: function (batch) {
+    var item = batch && batch[0];
+    if (!item || !this.online()) return Promise.resolve(false);
+    var slim = JSON.parse(JSON.stringify(item));
+    if (slim.payload && slim.payload.punch) delete slim.payload.punch.img;
+    if (slim.payload) delete slim.payload.img;
+    if (slim.kind === "photo") return Promise.resolve(false);
+    var url = CONFIG.API_URL + "?action=push1&code=" + encodeURIComponent(CONFIG.COMPANY_CODE) +
+              "&token=" + encodeURIComponent(Session.token()) +
+              "&item=" + encodeURIComponent(JSON.stringify(slim));
+    if (url.length > 7000) return Promise.resolve(false);
+    return fetch(url).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res || !res.ok) return false;
+      var cur = DB.load();
+      cur.queue = (cur.queue || []).filter(function (it) { return it.id !== item.id; });
+      DB.save();
+      try { localStorage.setItem("ibaadat_att_lastsync", String(Date.now())); } catch (e) {}
+      return true;
+    }).catch(function () { return false; });
   },
 
   pull: function () {
