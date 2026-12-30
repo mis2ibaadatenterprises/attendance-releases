@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.5.0"
+  VERSION: "1.6.0"
 };
 
 /* ---------------- session ---------------- */
@@ -64,9 +64,21 @@ var DB = {
     return this.data;
   },
   save: function () {
-    if (!this.data) return;
+    if (!this.data) return true;
     this.data.updated = new Date().toISOString();
-    try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {}
+    try { localStorage.setItem(this.key, JSON.stringify(this.data)); return true; }
+    catch (e) {
+      /* out of space: drop queued PHOTOS (oldest first), never the punch itself */
+      var q = this.data.queue || [];
+      for (var i = 0; i < q.length; i++) {
+        var pay = q[i] && q[i].payload;
+        if (pay && pay.punch && pay.punch.img) {
+          delete pay.punch.img; pay.photoDropped = true;
+          try { localStorage.setItem(this.key, JSON.stringify(this.data)); return true; } catch (e2) {}
+        }
+      }
+      try { localStorage.setItem(this.key, JSON.stringify(this.data)); return true; } catch (e3) { return false; }
+    }
   },
   reset: function () { try { localStorage.removeItem(this.key); } catch (e) {} this.data = null; return this.load(); },
 
@@ -107,55 +119,94 @@ var DB = {
 
 /* ---------------- backend sync (Apps Script) ---------------- */
 var Sync = {
+  _busy: false, _timer: null, _tries: 0,
+  CHUNK: 3,                                  /* items per request (photos are big) */
+
   lastSync: function () { try { return +(localStorage.getItem("ibaadat_att_lastsync") || 0); } catch (e) { return 0; } },
-  /* why the app is not talking to the sheet, in plain words */
+  pending: function () { try { return (DB.load().queue || []).length; } catch (e) { return 0; } },
   why: function () {
     if (!CONFIG.API_URL) return "no backend configured";
     if (!Session.token()) return "not signed in to the server";
     if (!navigator.onLine) return "phone is offline";
     return null;
   },
-  pending: function () { try { return (DB.load().queue || []).length; } catch (e) { return 0; } },
-  online: function () { return !!CONFIG.API_URL && navigator.onLine && !!Session.token(); },
+  online: function () { return !CONFIG.API_URL ? false : (navigator.onLine && !!Session.token()); },
 
-  /* queue a change; sent now if online, otherwise on the next successful sync */
+  /* queue a change and try to send it at once */
   push: function (kind, payload) {
     var d = DB.load();
-    d.queue.push({ kind: kind, payload: payload, at: new Date().toISOString() });
+    d.queue = d.queue || [];
+    d.queue.push({ id: "q" + Date.now() + "-" + Math.random().toString(36).slice(2, 8), kind: kind, payload: payload, at: new Date().toISOString() });
     DB.save();
-    if (this.online()) this.flush();
+    this.flush();
+    return true;
+  },
+
+  /* keep trying until the queue is empty: 10s, 30s, 1m, 2m, 5m … */
+  retryLater: function () {
+    var self = this;
+    if (this._timer) return;
+    var waits = [10000, 30000, 60000, 120000, 300000];
+    var w = waits[Math.min(this._tries, waits.length - 1)];
+    this._tries++;
+    this._timer = setTimeout(function () { self._timer = null; self.flush(); }, w);
   },
 
   flush: function () {
-    if (!this.online()) return Promise.resolve(false);
-    var d = DB.load(); if (!d.queue.length) return Promise.resolve(true);
-    var batch = d.queue.slice();
+    var self = this;
+    if (this._busy) return Promise.resolve(false);
+    if (!this.online()) { return Promise.resolve(false); }
+    var d = DB.load(), q = d.queue || [];
+    if (!q.length) { this._tries = 0; return Promise.resolve(true); }
+
+    var batch = q.slice(0, this.CHUNK);
+    this._busy = true;
     return fetch(CONFIG.API_URL, {
       method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "push", code: CONFIG.COMPANY_CODE, token: Session.token(), batch: batch })
     }).then(function (r) { return r.json(); })
-      .then(function () { d.queue = d.queue.slice(batch.length); DB.save(); return true; })
-      .catch(function () { return false; });
+      .then(function (res) {
+        self._busy = false;
+        if (res && res.error === "signin") { Session.clear(); location.href = "index.html"; return false; }
+        if (!res || !res.ok) { self.retryLater(); return false; }
+
+        /* remove exactly what the server confirmed (fall back to the batch) */
+        var done = {};
+        (res.applied && res.applied.length ? res.applied : batch.map(function (b) { return b.id; }))
+          .forEach(function (id) { if (id) done[id] = 1; });
+
+        var cur = DB.load();
+        var left = (cur.queue || []).filter(function (it) { return !done[it.id]; });
+        if (res.data) { DB.data = res.data; }
+        DB.data.queue = left;
+        DB.save();
+        try { localStorage.setItem("ibaadat_att_lastsync", String(Date.now())); } catch (e) {}
+        self._tries = 0;
+        if (left.length) return self.flush();      /* carry on with the rest */
+        return true;
+      })
+      .catch(function () { self._busy = false; self.retryLater(); return false; });
   },
 
-  /* pull the whole company dataset */
   pull: function () {
+    var self = this;
     if (!this.online()) return Promise.resolve(false);
-    if (!Session.token()) return Promise.resolve(false);
+    if (this._busy) return Promise.resolve(false);
+    this._busy = true;
     return fetch(CONFIG.API_URL + "?action=pull&code=" + encodeURIComponent(CONFIG.COMPANY_CODE) +
                  "&token=" + encodeURIComponent(Session.token()))
       .then(function (r) { return r.json(); })
       .then(function (res) {
+        self._busy = false;
         if (res && res.error === "signin") { Session.clear(); location.href = "index.html"; return false; }
         if (!res || !res.ok || !res.data) return false;
-        try { localStorage.setItem("ibaadat_att_lastsync", String(Date.now())); } catch (e) {}
-        var local = DB.load(), q = local.queue || [];
+        var cur = DB.load(), q = cur.queue || [];
         DB.data = res.data; DB.data.queue = q; DB.save();
+        try { localStorage.setItem("ibaadat_att_lastsync", String(Date.now())); } catch (e) {}
         return true;
-      }).catch(function () { return false; });
+      }).catch(function () { self._busy = false; return false; });
   },
 
-  /* full round trip: send pending changes, then refresh */
   run: function () {
     var self = this;
     return this.flush().then(function () { return self.pull(); });

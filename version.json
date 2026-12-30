@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Punches at a known company location are recorded with your own address wording from the Places tab, instead of the map lookup's guess.",
+  "notes": "Punch upload rebuilt: every punch is confirmed one by one by the server, retried by itself until it lands, and never lost if storage is full.",
   "released": "2026-12-29"
 }
