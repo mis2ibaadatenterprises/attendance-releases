@@ -24,7 +24,7 @@ var CONFIG = {
      "nominatim"— free OpenStreetMap lookup, no key. Default. */
   GEOCODE: "nominatim",
   GOOGLE_MAPS_KEY: "",
-  VERSION: "1.3.0"
+  VERSION: "1.3.1"
 };
 
 /* ---------------- session ---------------- */

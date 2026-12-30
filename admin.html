@@ -64,7 +64,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 </defs></svg>
 
 <style>
-#shell{display:flex;min-height:100dvh}
+#shell{display:flex;min-height:100dvh;min-height:100vh}
 /* ---- sidebar ---- */
 #side{width:var(--side);flex:0 0 auto;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100dvh}
 #side .brand{display:flex;align-items:center;gap:10px;padding:16px 16px 14px;border-bottom:1px solid var(--line)}
@@ -140,7 +140,9 @@ tbody tr:hover{background:var(--soft)}
  .topbar .mb{display:grid}
  .topbar .code{display:none}
  .topbar .pend span{display:none}
- .view{padding:14px 14px 78px}
+ .view{padding:14px 14px 92px}
+ #main{min-width:0}
+ .tblwrap{-webkit-overflow-scrolling:touch}
  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom));z-index:30}
  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--faint);font-size:10.5px;font-weight:500}
  .bnav button.sel{color:var(--ac);font-weight:600}
