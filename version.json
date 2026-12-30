@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "apk": "https://github.com/mis2ibaadatenterprises/attendance-releases/releases/latest/download/ibaadat-attendance.apk",
-  "notes": "Live camera inside the punch circle \u2014 the selfie is taken in the app, with a front/back switch. No separate camera app.",
+  "notes": "Bigger punch camera \u2014 the circle now fills the screen width.",
   "released": "2026-12-29"
 }
